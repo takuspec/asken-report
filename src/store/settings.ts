@@ -7,6 +7,8 @@ export interface Settings {
   model: string;
   /** Claude の API キー。この端末にだけ保存する。空ならデモ（API を使わず見本の結果を返す） */
   apiKey: string;
+  /** 縦に撮れた食事写真を横にするときに回す向き */
+  photoTurn: 'cw' | 'ccw';
 }
 
 export const MODEL_OPTIONS = [
@@ -16,7 +18,7 @@ export const MODEL_OPTIONS = [
 ];
 
 const KEY = 'asken-report:settings';
-const DEFAULTS: Settings = { dayBoundaryHour: 0, model: 'claude-opus-5-5', apiKey: '' };
+const DEFAULTS: Settings = { dayBoundaryHour: 0, model: 'claude-opus-5-5', apiKey: '', photoTurn: 'ccw' };
 
 function load(): Settings {
   try {

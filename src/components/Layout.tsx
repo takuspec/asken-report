@@ -4,6 +4,7 @@ import { navigate } from '../lib/router';
 const NAV = [
   { path: '/', label: 'ホーム' },
   { path: '/history', label: '履歴' },
+  { path: '/trends', label: '推移' },
   { path: '/settings', label: '設定' },
 ];
 
@@ -18,12 +19,12 @@ export function Layout({ path, children }: { path: string; children: ReactNode }
             <span className="sm:hidden">食事レポート</span>
             <span className="hidden sm:inline">食事・健康管理レポート</span>
           </button>
-          <nav className="ml-auto flex gap-1">
+          <nav className="ml-auto flex sm:gap-1">
             {NAV.map((n) => (
               <button
                 key={n.path}
                 onClick={() => navigate(n.path)}
-                className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm sm:px-3 ${
+                className={`whitespace-nowrap rounded-lg px-2 py-1.5 text-sm sm:px-3 ${
                   active(n.path) ? 'bg-brand-50 font-bold text-brand-700' : 'text-gray-600 hover:bg-gray-100'
                 }`}
               >

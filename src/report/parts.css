@@ -247,6 +247,20 @@
   padding: 1px 8px;
   border-radius: 99px;
 }
+/* 2枚並べる（間食） */
+.pt-meal .pt-photo.is-pair {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.pt-meal .pt-photo.is-pair .pt-photo-btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.pt-meal[data-fit='contain'][data-photo='top'] .pt-photo.is-pair .pt-photo-btn {
+  flex: 0 1 auto;
+  max-width: calc(50% - 3px);
+}
 .pt-photo-empty {
   display: grid;
   place-items: center;

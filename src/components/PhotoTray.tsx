@@ -6,6 +6,9 @@ import { MEAL_LABELS, MEAL_ORDER, type Meal, type MealType } from '../types/repo
 import { Card } from './Layout';
 
 export interface TrayPhoto {
+  /** 読み込んだときの写真（向きを変えても同じ写真と分かるように残す） */
+  base: string;
+  /** 今の写真 */
   src: string;
   note: string;
 }
@@ -19,14 +22,19 @@ export function PhotoTray({
   onAdd,
   onPlace,
   onRemove,
+  onRotate,
+  onFlip,
 }: {
   photos: TrayPhoto[];
   meals: Meal[];
   date: string;
   boundary: number;
-  onAdd: (list: (TrayPhoto & { meal: MealType | null })[]) => void;
+  onAdd: (list: (TrayPhoto & { meal: MealType | null })[]) => Promise<void>;
   onPlace: (src: string, meal: MealType | null) => void;
   onRemove: (src: string) => void;
+  onRotate: (src: string) => void;
+  /** 自動で横にした写真があるときだけ渡す：全部を逆向きにする */
+  onFlip?: () => void;
 }) {
   const [progress, setProgress] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -40,15 +48,15 @@ export function PhotoTray({
       try {
         const { takenAt } = readPhotoInfo(await f.arrayBuffer());
         const src = await resizeImage(f);
-        list.push({ src, takenAt, ...assignPhoto(takenAt, date, meals, boundary) });
+        list.push({ base: src, src, takenAt, ...assignPhoto(takenAt, date, meals, boundary) });
       } catch {
         failed++;
       }
     }
-    const known = new Set([...photos.map((p) => p.src), ...meals.flatMap((m) => m.photos)]);
-    const fresh = list.filter((p) => !known.has(p.src) && known.add(p.src));
+    const known = new Set([...photos.map((p) => p.base), ...meals.flatMap((m) => m.photos)]);
+    const fresh = list.filter((p) => !known.has(p.base) && known.add(p.base));
     fresh.sort((a, b) => (a.takenAt ?? '9').localeCompare(b.takenAt ?? '9'));
-    onAdd(fresh.map(({ src, note, meal }) => ({ src, note, meal })));
+    await onAdd(fresh.map(({ base, src, note, meal }) => ({ base, src, note, meal })));
     setProgress(null);
     setMessage(
       [list.length > fresh.length && `同じ写真${list.length - fresh.length}枚は追加しませんでした。`, failed > 0 && `読み込めない写真が${failed}枚ありました。`]
@@ -68,7 +76,7 @@ export function PhotoTray({
         }`}
       >
         <span className="font-bold text-brand-700">{progress ?? '食事写真を選ぶ'}</span>
-        <span className="text-xs text-gray-500">撮影時刻から朝・昼・夕・間食に仮に振り分けます。写真は外に送りません。</span>
+        <span className="text-xs text-gray-500">撮影時刻から朝・昼・夕・間食に仮に振り分けます。間食のほかは、縦の写真を横にします。写真は外に送りません。</span>
         <input
           type="file"
           accept="image/*"
@@ -84,14 +92,26 @@ export function PhotoTray({
       </label>
       {message && <p className="mt-2 text-sm text-amber-700">{message}</p>}
       {waiting > 0 && <p className="mt-2 text-sm text-amber-700">食事を選んでいない写真が{waiting}枚あります。</p>}
+      {onFlip && (
+        <button className="mt-2 rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-700" onClick={onFlip}>
+          横にした写真が逆さまのとき：全部を逆向きにする（次からも）
+        </button>
+      )}
       {photos.length > 0 && (
         <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {photos.map((p) => {
             const place = placeOf(p.src);
             return (
-              <li key={p.src} className="grid content-start gap-1.5">
+              <li key={p.base} className="grid content-start gap-1.5">
                 <div className="relative">
-                  <img src={p.src} alt="" className="aspect-[4/3] w-full rounded-lg object-cover" />
+                  <img src={p.src} alt="" className="aspect-[4/3] w-full rounded-lg bg-gray-100 object-contain" />
+                  <button
+                    aria-label="写真を回す"
+                    onClick={() => onRotate(p.src)}
+                    className="absolute left-1 top-1 grid size-7 place-items-center rounded-full bg-black/60 text-sm text-white"
+                  >
+                    ↻
+                  </button>
                   <button
                     aria-label="写真を外す"
                     onClick={() => onRemove(p.src)}

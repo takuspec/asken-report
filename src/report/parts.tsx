@@ -68,7 +68,7 @@ export function StatPart({ report, kind }: { report: DailyReport; kind: StatKind
 
 /* ---------- 食事 ---------- */
 
-export const DEFAULT_MEAL_OPTIONS: MealOptions = { photo: 'top', photoSize: 50, photoFit: 'cover', columns: 1 };
+export const DEFAULT_MEAL_OPTIONS: MealOptions = { photo: 'top', photoSize: 50, photoFit: 'contain', columns: 1 };
 
 export function MealPart({
   meal,
@@ -89,6 +89,9 @@ export function MealPart({
   onRemovePhoto?: (index: number) => void;
 }) {
   const hasPhoto = meal.photos.length > 0;
+  // 間食は縦の写真が多いので、2枚まで並べて見せる
+  const shown = meal.photos.slice(0, meal.type === 'snack' ? 2 : 1);
+  const rest = meal.photos.length - shown.length;
   const showPhoto = options.photo !== 'none' && (hasPhoto || editing);
   // 自動：リストに必要な分を除いた残りを写真に使う（上配置のときだけ）
   const auto = !!options.photoAuto && options.photo === 'top' && showPhoto;
@@ -119,12 +122,14 @@ export function MealPart({
       </header>
       <div className="pt-meal-body">
         {showPhoto && (
-          <div className="pt-photo">
+          <div className={`pt-photo ${shown.length > 1 ? 'is-pair' : ''}`}>
             {hasPhoto ? (
-              <button className="pt-photo-btn" onClick={() => onOpen?.(0)} aria-label={`${MEAL_LABELS[meal.type]}の写真を拡大`}>
-                <Photo src={meal.photos[0]} />
-                {meal.photos.length > 1 && <span className="pt-photo-count">+{meal.photos.length - 1}</span>}
-              </button>
+              shown.map((src, i) => (
+                <button key={src} className="pt-photo-btn" onClick={() => onOpen?.(i)} aria-label={`${MEAL_LABELS[meal.type]}の写真${i + 1}を拡大`}>
+                  <Photo src={src} />
+                  {rest > 0 && i === shown.length - 1 && <span className="pt-photo-count">+{rest}</span>}
+                </button>
+              ))
             ) : (
               <div className="pt-photo-empty">写真なし</div>
             )}

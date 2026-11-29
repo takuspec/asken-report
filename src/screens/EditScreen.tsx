@@ -8,14 +8,14 @@ import { PhotoTray, type TrayPhoto } from '../components/PhotoTray';
 import { SourceImages } from '../components/SourceImages';
 import { uid } from '../lib/binary';
 import { formatJaDate, weekdayJa } from '../lib/date';
-import { resizeImage } from '../lib/image';
+import { orientForMeal, resizeImage, rotateImage } from '../lib/image';
 import { JUDGEMENT_LABELS, judgeNutrient } from '../lib/nutrition';
 import { navigate } from '../lib/router';
 import { validateReport } from '../lib/validate';
 import { getByReport, storageErrorMessage, type ExtractionRec } from '../store/db';
 import { removeImages, setDraft, useImportState } from '../store/importDraft';
 import { saveReport, useReports } from '../store/reports';
-import { useSettings } from '../store/settings';
+import { updateSettings, useSettings } from '../store/settings';
 import {
   MEAL_LABELS,
   MEAL_ORDER,
@@ -47,6 +47,8 @@ export function EditScreen({ id }: { id: string }) {
   // 写真の読み込み中に直した内容を消さないよう、常に最新の内容をもとに変える
   const latestRef = useRef(r);
   const closed = useRef(false);
+  /** 自動で横にした写真 → 元の縦の写真 */
+  const [turned, setTurned] = useState<Map<string, string>>(new Map());
   useEffect(() => {
     closed.current = false;
     return () => {
@@ -92,17 +94,75 @@ export function EditScreen({ id }: { id: string }) {
   const setMeal = (t: MealType, fn: (m: Meal) => Meal) => mapMeals((m) => (m.type === t ? fn(m) : m));
   const moveItem = (from: MealType, item: FoodItem, to: MealType) =>
     mapMeals((m) => (m.type === from ? { ...m, items: m.items.filter((x) => x.id !== item.id) } : m.type === to ? { ...m, items: [...m.items, item] } : m));
-  /** 写真を指定した食事に付ける（ほかの食事からは外す）。null ならどこにも付けない */
-  const placePhoto = (src: string, to: MealType | null) =>
-    mapMeals((m) => {
-      const photos = m.photos.filter((p) => p !== src);
-      return { ...m, photos: m.type === to ? [...photos, src] : photos };
-    });
-  const addTray = (list: (TrayPhoto & { meal: MealType | null })[]) => {
-    if (list.length === 0) return;
-    setTray((t) => [...t, ...list.map(({ src, note }) => ({ src, note }))]);
-    mapMeals((m) => ({ ...m, photos: [...m.photos, ...list.filter((p) => p.meal === m.type).map((p) => p.src)] }));
+  const photoError = () => alert('写真を処理できませんでした。');
+  /** 食事に合わせて写真の向きをそろえる */
+  const orient = async (src: string, to: MealType | null): Promise<string> => {
+    const original = turned.get(src);
+    if (to === 'snack') return original ?? src;
+    if (to === null || original) return src;
+    const next = await orientForMeal(src, to, settings.photoTurn);
+    if (next !== src) setTurned((t) => new Map(t).set(next, src));
+    return next;
   };
+  const renameInTray = (from: string, to: string) => setTray((t) => t.map((p) => (p.src === from ? { ...p, src: to } : p)));
+  /** 写真を指定した食事に付ける（ほかの食事からは外す）。null ならどこにも付けない */
+  const placePhoto = async (src: string, to: MealType | null) => {
+    try {
+      const next = await orient(src, to);
+      mapMeals((m) => {
+        const photos = m.photos.filter((p) => p !== src && p !== next);
+        return { ...m, photos: m.type === to ? [...photos, next] : photos };
+      });
+      renameInTray(src, next);
+    } catch {
+      photoError();
+    }
+  };
+  /** 写真を同じ場所のまま差し替える */
+  const replacePhoto = (from: string, to: string) => {
+    mapMeals((m) => ({ ...m, photos: m.photos.map((p) => (p === from ? to : p)) }));
+    renameInTray(from, to);
+  };
+  const rotatePhoto = async (src: string) => {
+    try {
+      replacePhoto(src, await rotateImage(src, 'cw'));
+    } catch {
+      photoError();
+    }
+  };
+  /** 自動で横にした写真を全部逆向きにし、次からもその向きにする */
+  const flipTurned = async () => {
+    const turn = settings.photoTurn === 'cw' ? 'ccw' : 'cw';
+    updateSettings({ photoTurn: turn });
+    try {
+      const next = new Map<string, string>();
+      for (const [src, original] of turned) {
+        const flipped = await rotateImage(original, turn);
+        replacePhoto(src, flipped);
+        next.set(flipped, original);
+      }
+      setTurned(next);
+    } catch {
+      photoError();
+    }
+  };
+  const addTray = async (list: (TrayPhoto & { meal: MealType | null })[]) => {
+    if (list.length === 0) return;
+    const done: typeof list = [];
+    for (const p of list) done.push({ ...p, src: await orient(p.src, p.meal).catch(() => p.src) });
+    setTray((t) => [...t, ...done.map(({ base, src, note }) => ({ base, src, note }))]);
+    mapMeals((m) => ({ ...m, photos: [...m.photos, ...done.filter((p) => p.meal === m.type).map((p) => p.src)] }));
+  };
+  const addPhotosTo = async (type: MealType, files: File[]) => {
+    try {
+      const urls: string[] = [];
+      for (const f of files) urls.push(await orient(await resizeImage(f), type));
+      setMeal(type, (m) => ({ ...m, photos: [...m.photos, ...urls] }));
+    } catch {
+      alert('写真を読み込めませんでした。');
+    }
+  };
+  const canFlip = [...turned.keys()].some((src) => meals.some((m) => m.photos.includes(src)));
 
   const save = async () => {
     if (saving) return;
@@ -147,7 +207,7 @@ export function EditScreen({ id }: { id: string }) {
         }),
       );
       await saveReport(
-        { ...toSave, meta: { ...toSave.meta, source: toSave.meta.source === 'sample' ? 'manual' : toSave.meta.source } },
+        { ...toSave, meta: { ...toSave.meta, source: d?.demo ? 'sample' : toSave.meta.source === 'sample' && !d ? 'manual' : toSave.meta.source } },
         {
           // 保存済みのレポートの日付を別のレポートのある日に変えたときは、1つにまとめる
           replaces: !d && sameDay ? r.id : undefined,
@@ -263,9 +323,11 @@ export function EditScreen({ id }: { id: string }) {
         date={r.date}
         boundary={settings.dayBoundaryHour}
         onAdd={addTray}
-        onPlace={placePhoto}
+        onPlace={(src, to) => void placePhoto(src, to)}
+        onRotate={(src) => void rotatePhoto(src)}
+        onFlip={canFlip ? () => void flipTurned() : undefined}
         onRemove={(src) => {
-          placePhoto(src, null);
+          void placePhoto(src, null);
           setTray((t) => t.filter((p) => p.src !== src));
         }}
       />
@@ -273,7 +335,9 @@ export function EditScreen({ id }: { id: string }) {
       {meals.map((m) => (
         <MealEditor
           key={m.type}
-          onMovePhoto={placePhoto}
+          onMovePhoto={(src, to) => void placePhoto(src, to)}
+          onRotatePhoto={(src) => void rotatePhoto(src)}
+          onAddPhotos={(files) => void addPhotosTo(m.type, files)}
           meal={m}
           onChange={(fn) => setMeal(m.type, fn)}
           onMove={(item, to) => moveItem(m.type, item, to)}
@@ -337,25 +401,20 @@ function MealEditor({
   onChange,
   onMove,
   onMovePhoto,
+  onRotatePhoto,
+  onAddPhotos,
 }: {
   meal: Meal;
   onChange: (fn: (m: Meal) => Meal) => void;
   onMove: (item: FoodItem, to: MealType) => void;
   onMovePhoto: (src: string, to: MealType) => void;
+  onRotatePhoto: (src: string) => void;
+  onAddPhotos: (files: File[]) => void;
 }) {
   const sum = meal.items.reduce((a, f) => a + (f.kcal ?? 0), 0);
   const allKnown = meal.items.length > 0 && meal.items.every((f) => f.kcal != null);
   const setItem = (id: string, patch: Partial<FoodItem>) =>
     onChange((m) => ({ ...m, items: m.items.map((f) => (f.id === id ? { ...f, ...patch } : f)) }));
-
-  const addPhotos = async (files: File[]) => {
-    try {
-      const urls = await Promise.all(files.map((f) => resizeImage(f)));
-      onChange((m) => ({ ...m, photos: [...m.photos, ...urls] }));
-    } catch {
-      alert('写真を読み込めませんでした。');
-    }
-  };
 
   return (
     <Card title={MEAL_LABELS[meal.type]}>
@@ -423,7 +482,14 @@ function MealEditor({
         <div className="flex flex-wrap gap-2">
           {meal.photos.map((p, i) => (
             <div key={p} className="relative grid gap-1">
-              <Photo src={p} className="h-24 w-32 rounded-lg object-cover" />
+              <Photo src={p} className="h-24 w-32 rounded-lg bg-gray-100 object-contain" />
+              <button
+                aria-label="写真を回す"
+                onClick={() => onRotatePhoto(p)}
+                className="absolute left-1 top-1 grid size-6 place-items-center rounded-full bg-black/60 text-sm text-white"
+              >
+                ↻
+              </button>
               <select
                 aria-label="写真を別の食事に移す"
                 value={meal.type}
@@ -454,7 +520,7 @@ function MealEditor({
               hidden
               onChange={(e) => {
                 const files = Array.from(e.target.files ?? []);
-                if (files.length) void addPhotos(files);
+                if (files.length) onAddPhotos(files);
                 e.target.value = '';
               }}
             />

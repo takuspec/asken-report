@@ -7,6 +7,7 @@ import { Settings } from './screens/Settings';
 import { LayoutEditor } from './screens/LayoutEditor';
 import { ImportScreen } from './screens/ImportScreen';
 import { EditScreen } from './screens/EditScreen';
+import { Trends } from './screens/Trends';
 import { UpdateToast } from './components/UpdateToast';
 import { loadReports, useReportsState } from './store/reports';
 
@@ -40,6 +41,8 @@ function Screen() {
   // 1日分の表示とレイアウト編集は画面いっぱいに使うため、共通ヘッダーを付けない
   if (report) return <ReportScreen id={decodeURIComponent(report[1])} />;
   if (path.startsWith('/layout')) return <LayoutEditor query={new URLSearchParams(path.split('?')[1] ?? '')} />;
+
+  if (path === '/trends') return <Trends />;
 
   const edit = path.match(/^\/edit\/(.+)$/);
 

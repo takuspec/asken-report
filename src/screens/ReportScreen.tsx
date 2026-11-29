@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { formatJaDate, weekdayJa } from '../lib/date';
-import { resizeImage } from '../lib/image';
+import { orientForMeal, resizeImage } from '../lib/image';
 import { navigate } from '../lib/router';
 import { validateReport } from '../lib/validate';
 import { DayView } from '../report/DayView';
 import { LayoutView, type PartHandlers } from '../report/LayoutView';
 import { PhotoViewer } from '../report/parts';
 import { useLayout } from '../store/layout';
+import { useSettings } from '../store/settings';
 import { storageErrorMessage } from '../store/db';
 import { findReport, updateReport, useReports } from '../store/reports';
 import { useViewport } from '../lib/viewport';
@@ -20,6 +21,7 @@ export function ReportScreen({ id }: { id: string }) {
   const [editing, setEditing] = useState(false);
   const [zoom, setZoom] = useState<{ meal: Meal; index: number } | null>(null);
   const layout = useLayout();
+  const { photoTurn } = useSettings();
   const vp = useViewport();
 
   useEffect(() => {
@@ -57,7 +59,7 @@ export function ReportScreen({ id }: { id: string }) {
 
   const addPhotos = async (type: MealType, files: File[]) => {
     try {
-      const urls = await Promise.all(files.map((f) => resizeImage(f)));
+      const urls = await Promise.all(files.map(async (f) => orientForMeal(await resizeImage(f), type, photoTurn)));
       updateMeal(type, (m) => ({ ...m, photos: [...m.photos, ...urls] }));
     } catch {
       alert('写真を読み込めませんでした。');
