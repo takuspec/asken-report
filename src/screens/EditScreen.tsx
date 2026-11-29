@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { compress } from '../ai/images';
 import { extractionToReport, isValidDate } from '../ai/convert';
 import { formatUsd } from '../ai/pricing';
 import { Button, Card } from '../components/Layout';
 import { Photo } from '../components/Photo';
+import { PhotoTray, type TrayPhoto } from '../components/PhotoTray';
 import { SourceImages } from '../components/SourceImages';
 import { uid } from '../lib/binary';
 import { formatJaDate, weekdayJa } from '../lib/date';
@@ -14,6 +15,7 @@ import { validateReport } from '../lib/validate';
 import { getByReport, storageErrorMessage, type ExtractionRec } from '../store/db';
 import { removeImages, setDraft, useImportState } from '../store/importDraft';
 import { saveReport, useReports } from '../store/reports';
+import { useSettings } from '../store/settings';
 import {
   MEAL_LABELS,
   MEAL_ORDER,
@@ -40,6 +42,17 @@ export function EditScreen({ id }: { id: string }) {
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [extraction, setExtraction] = useState<ExtractionRec | null>(null);
+  const [tray, setTray] = useState<TrayPhoto[]>([]);
+  const settings = useSettings();
+  // 写真の読み込み中に直した内容を消さないよう、常に最新の内容をもとに変える
+  const latestRef = useRef(r);
+  const closed = useRef(false);
+  useEffect(() => {
+    closed.current = false;
+    return () => {
+      closed.current = true;
+    };
+  }, []);
 
   // 保存済みのレポートは、最後の AI 抽出結果も読んでおく
   useEffect(() => {
@@ -51,6 +64,8 @@ export function EditScreen({ id }: { id: string }) {
 
   /** 下書きは修正のたびに端末にも残す（アプリを閉じても続きから直せる） */
   const setR = (next: DailyReport) => {
+    if (closed.current) return;
+    latestRef.current = next;
     setLocal(next);
     setDirty(true);
     if (id === 'draft' && draft) setDraft({ ...draft, report: next }, 500);
@@ -69,15 +84,25 @@ export function EditScreen({ id }: { id: string }) {
     );
   }
 
-  const up = (patch: Partial<DailyReport>) => setR({ ...r, ...patch });
-  const meals = MEAL_ORDER.map((t) => r.meals.find((m) => m.type === t) ?? { type: t, time: null, totalKcal: null, items: [], photos: [] });
-  const setMeal = (t: MealType, fn: (m: Meal) => Meal) => up({ meals: meals.map((m) => (m.type === t ? fn(m) : m)) });
+  const up = (patch: Partial<DailyReport>) => setR({ ...(latestRef.current ?? r), ...patch });
+  const allMeals = (x: DailyReport): Meal[] =>
+    MEAL_ORDER.map((t) => x.meals.find((m) => m.type === t) ?? { type: t, time: null, totalKcal: null, items: [], photos: [] });
+  const meals = allMeals(r);
+  const mapMeals = (fn: (m: Meal) => Meal) => up({ meals: allMeals(latestRef.current ?? r).map(fn) });
+  const setMeal = (t: MealType, fn: (m: Meal) => Meal) => mapMeals((m) => (m.type === t ? fn(m) : m));
   const moveItem = (from: MealType, item: FoodItem, to: MealType) =>
-    up({
-      meals: meals.map((m) =>
-        m.type === from ? { ...m, items: m.items.filter((x) => x.id !== item.id) } : m.type === to ? { ...m, items: [...m.items, item] } : m,
-      ),
+    mapMeals((m) => (m.type === from ? { ...m, items: m.items.filter((x) => x.id !== item.id) } : m.type === to ? { ...m, items: [...m.items, item] } : m));
+  /** 写真を指定した食事に付ける（ほかの食事からは外す）。null ならどこにも付けない */
+  const placePhoto = (src: string, to: MealType | null) =>
+    mapMeals((m) => {
+      const photos = m.photos.filter((p) => p !== src);
+      return { ...m, photos: m.type === to ? [...photos, src] : photos };
     });
+  const addTray = (list: (TrayPhoto & { meal: MealType | null })[]) => {
+    if (list.length === 0) return;
+    setTray((t) => [...t, ...list.map(({ src, note }) => ({ src, note }))]);
+    mapMeals((m) => ({ ...m, photos: [...m.photos, ...list.filter((p) => p.meal === m.type).map((p) => p.src)] }));
+  };
 
   const save = async () => {
     if (saving) return;
@@ -86,6 +111,8 @@ export function EditScreen({ id }: { id: string }) {
       setSaveError('記録日を入力してください。');
       return;
     }
+    const unplaced = tray.filter((p) => !meals.some((m) => m.photos.includes(p.src))).length;
+    if (unplaced > 0 && !confirm(`食事を選んでいない写真が${unplaced}枚あります。この写真は保存されません。このまま保存しますか？`)) return;
     const sameDay = reports.find((x) => x.date === r.date && x.id !== r.id);
     let toSave = r;
     if (sameDay) {
@@ -163,8 +190,8 @@ export function EditScreen({ id }: { id: string }) {
   const missingKeys = (Object.entries(r.summary) as [string, number | null][]).filter(([, v]) => v == null).length;
 
   return (
-    <div className="grid gap-4 pb-24">
-      <div className="no-print sticky top-14 z-10 -mx-4 flex flex-wrap items-center gap-2 border-b border-gray-200 bg-gray-100/95 px-4 py-2 backdrop-blur">
+    <div className="grid grid-cols-1 gap-4 pb-24">
+      <div className="z-10 sm:sticky sm:top-14 -mx-4 flex flex-wrap items-center gap-2 border-b border-gray-200 bg-gray-100/95 px-4 py-2 backdrop-blur">
         <Button onClick={back}>‹ 戻る</Button>
         <h1 className="mr-auto font-bold">内容の確認・修正</h1>
         {latest && <Button onClick={revert}>AIの読み取りに戻す</Button>}
@@ -230,9 +257,23 @@ export function EditScreen({ id }: { id: string }) {
         <p className="mt-1 text-xs text-gray-500">記録日はあすけんの表示を優先しています。夜勤などで変えたい場合はここで直してください。</p>
       </Card>
 
+      <PhotoTray
+        photos={tray}
+        meals={meals}
+        date={r.date}
+        boundary={settings.dayBoundaryHour}
+        onAdd={addTray}
+        onPlace={placePhoto}
+        onRemove={(src) => {
+          placePhoto(src, null);
+          setTray((t) => t.filter((p) => p.src !== src));
+        }}
+      />
+
       {meals.map((m) => (
         <MealEditor
           key={m.type}
+          onMovePhoto={placePhoto}
           meal={m}
           onChange={(fn) => setMeal(m.type, fn)}
           onMove={(item, to) => moveItem(m.type, item, to)}
@@ -295,10 +336,12 @@ function MealEditor({
   meal,
   onChange,
   onMove,
+  onMovePhoto,
 }: {
   meal: Meal;
   onChange: (fn: (m: Meal) => Meal) => void;
   onMove: (item: FoodItem, to: MealType) => void;
+  onMovePhoto: (src: string, to: MealType) => void;
 }) {
   const sum = meal.items.reduce((a, f) => a + (f.kcal ?? 0), 0);
   const allKnown = meal.items.length > 0 && meal.items.every((f) => f.kcal != null);
@@ -379,8 +422,20 @@ function MealEditor({
         <div className="mb-1.5 text-xs text-gray-500">食事写真（任意）</div>
         <div className="flex flex-wrap gap-2">
           {meal.photos.map((p, i) => (
-            <div key={i} className="relative">
+            <div key={p} className="relative grid gap-1">
               <Photo src={p} className="h-24 w-32 rounded-lg object-cover" />
+              <select
+                aria-label="写真を別の食事に移す"
+                value={meal.type}
+                onChange={(e) => onMovePhoto(p, e.target.value as MealType)}
+                className="w-32 rounded-lg border border-gray-300 bg-white px-1 py-1 text-base"
+              >
+                {MEAL_ORDER.map((t) => (
+                  <option key={t} value={t}>
+                    {MEAL_LABELS[t]}
+                  </option>
+                ))}
+              </select>
               <button
                 aria-label="写真を外す"
                 onClick={() => onChange((m) => ({ ...m, photos: m.photos.filter((_, k) => k !== i) }))}

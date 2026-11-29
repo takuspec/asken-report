@@ -9,7 +9,7 @@ import { clearUsage, useUsageRecords, type UsageRecord } from '../store/usage';
 export function Settings() {
   const s = useSettings();
   return (
-    <div className="grid max-w-2xl gap-4">
+    <div className="grid max-w-2xl grid-cols-1 gap-4">
       <Card title="1日の区切り">
         <div className="grid gap-2">
           {([0, 9] as const).map((h) => (

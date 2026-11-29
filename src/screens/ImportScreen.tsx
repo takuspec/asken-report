@@ -5,6 +5,7 @@ import { hashBuffer } from '../ai/images';
 import { Button, Card } from '../components/Layout';
 import { navigate } from '../lib/router';
 import { uid } from '../lib/binary';
+import { readPhotoInfo } from '../lib/exif';
 import type { PendingRec } from '../store/db';
 import { addImages, clearImages, moveImage, removeImages, setDraft, useImportState } from '../store/importDraft';
 import { logicalToday, MODEL_OPTIONS, useSettings } from '../store/settings';
@@ -36,6 +37,7 @@ export function ImportScreen({ fallbackDate }: { fallbackDate?: string | null })
     if (list.length === 0) return;
     const added: PendingRec[] = [];
     let failed = 0;
+    let cameras = 0;
     let dup = 0;
     const known = new Set(images.map((i) => i.hash));
     for (const f of list) {
@@ -53,11 +55,12 @@ export function ImportScreen({ fallbackDate }: { fallbackDate?: string | null })
         continue;
       }
       known.add(hash);
+      if (readPhotoInfo(data).camera) cameras++;
       added.push({ id: uid(), hash, name: f.name, type: f.type, data });
     }
     void addImages(added);
     setNotice(
-      [dup > 0 && `同じ画像が${dup}枚含まれていたため、登録しませんでした。`, failed > 0 && `読み込めない画像が${failed}枚ありました。`].filter(Boolean).join(' ') || null,
+      [dup > 0 && `同じ画像が${dup}枚含まれていたため、登録しませんでした。`, failed > 0 && `読み込めない画像が${failed}枚ありました。`, cameras > 0 && `カメラで撮った写真が${cameras}枚あります。食事写真はここでは外し、解析のあとの画面で追加してください。`].filter(Boolean).join(' ') || null,
     );
     setError(null);
   };
@@ -95,7 +98,7 @@ export function ImportScreen({ fallbackDate }: { fallbackDate?: string | null })
   const batches = Math.ceil(images.length / IMAGES_PER_REQUEST);
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <div className="flex items-center gap-2">
         <Button onClick={() => navigate('/')}>‹ ホーム</Button>
         <h1 className="text-lg font-bold">スクリーンショットから作成</h1>
@@ -118,7 +121,7 @@ export function ImportScreen({ fallbackDate }: { fallbackDate?: string | null })
           } ${busy ? 'pointer-events-none opacity-50' : ''}`}
         >
           <span className="text-base font-bold text-brand-700">あすけんのスクリーンショットを選ぶ</span>
-          <span className="text-sm text-gray-500">まとめて選べます（ここにドラッグ＆ドロップも可）。1日分を10枚程度までが目安です。</span>
+          <span className="text-sm text-gray-500">まとめて選べます（ここにドラッグ＆ドロップも可）。1日分を10枚程度までが目安です。食事写真は、解析のあとの画面で追加します。</span>
           <input
             type="file"
             accept="image/*"

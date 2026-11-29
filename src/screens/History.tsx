@@ -61,7 +61,7 @@ export function History() {
 
   const dateCls = 'min-w-0 rounded-lg border border-gray-300 px-2 py-1.5 text-base';
   return (
-    <div className="grid gap-4 md:grid-cols-[20rem_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-[20rem_minmax(0,1fr)]">
       <Card title="カレンダー" className="self-start">
         <MonthCalendar
           reportDates={reports.map((r) => r.date)}
