@@ -1,0 +1,673 @@
+/* 1日分の表示のパーツ。各パーツは与えられた枠いっぱいに広がる */
+
+.pt-box {
+  --green: #2f9e5a;
+  --green-dark: #1f7a43;
+  --green-light: #eaf6ef;
+  --line: #e3e8e5;
+  --muted: #6b7670;
+  --blue: #3478d4;
+  --orange: #ee8a12;
+  --gray: #b3b9b5;
+
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 8px 12px;
+  color: #1f2a24;
+}
+.pt-box *,
+.pt-box *::before,
+.pt-box *::after {
+  box-sizing: border-box;
+}
+.pt-label,
+.pt-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--green-dark);
+}
+.pt-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  margin-bottom: 4px;
+}
+.pt-unit {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-left: 2px;
+}
+.pt-sub {
+  font-size: min(0.7rem, 9cqi);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.pt-empty {
+  color: var(--gray);
+  font-size: 0.85rem;
+}
+
+/* ---------- サマリー ---------- */
+.pt-kcal,
+.pt-stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+.pt-kcal-value,
+.pt-stat-value {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+.pt-kcal,
+.pt-stat {
+  container-type: inline-size;
+}
+.pt-kcal-value b {
+  font-size: min(1.5rem, 11cqi);
+}
+.pt-stat-value b {
+  font-size: min(1.5rem, 19cqi);
+}
+.pt-kcal-value b.is-over {
+  color: #d26a00;
+}
+.pt-stat-value b.is-empty {
+  color: #c5cbc7;
+}
+.pt-kcal-pct {
+  margin-left: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--green-dark);
+  background: var(--green-light);
+  padding: 1px 7px;
+  border-radius: 99px;
+  vertical-align: 3px;
+}
+.pt-kcal-pct.is-over {
+  color: #9a4d00;
+  background: #fdf0de;
+}
+.pt-kcal-track {
+  position: relative;
+  height: 8px;
+  margin-top: 5px;
+  background: #eef1ef;
+  border-radius: 99px;
+}
+.pt-kcal-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--green);
+  border-radius: 99px;
+}
+.pt-kcal-fill.is-over {
+  background: var(--orange);
+}
+.pt-kcal-target {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  border-left: 2px solid #3d4842;
+}
+
+/* ---------- 食事 ---------- */
+.pt-meal {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+.pt-meal-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  flex: none;
+}
+.pt-meal-type {
+  font-weight: 700;
+  color: var(--green-dark);
+  font-size: 1.05rem;
+}
+.pt-meal-time {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.pt-meal-kcal {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.pt-meal-kcal b {
+  font-size: 1.1rem;
+  color: #1f2a24;
+  font-variant-numeric: tabular-nums;
+}
+.pt-meal-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+}
+.pt-meal[data-photo='left'] .pt-meal-body {
+  flex-direction: row;
+}
+.pt-photo {
+  position: relative;
+  flex: 0 0 var(--photo);
+  min-width: 0;
+  min-height: 0;
+}
+.pt-photo-btn,
+.pt-photo-empty {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.pt-photo-btn {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: #f3f5f4;
+}
+.pt-photo-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: var(--fit, cover);
+  display: block;
+}
+/* 「全体を見せる」：灰色の余白を付けず、写真を左上（上配置なら上中央）に寄せる */
+.pt-meal[data-fit='contain'] .pt-photo-btn {
+  background: transparent;
+  border-radius: 0;
+}
+.pt-meal[data-fit='contain'] .pt-photo-btn img {
+  object-position: left top;
+}
+/* 写真の大きさ「自動」：リストは必要な高さだけ使い、残りを写真に（下限はカードの約45%） */
+.pt-meal[data-size='auto'] .pt-photo {
+  flex: 1 1 0;
+  min-height: 45%;
+}
+.pt-meal[data-size='auto'] .pt-foods {
+  flex: 0 1 auto;
+}
+.pt-meal[data-autocols='2'] .pt-foods {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* 上配置で全体を見せるとき：写真の大きさに枠を合わせて中央に置く（角丸と枚数表示が写真に付く） */
+.pt-meal[data-fit='contain'][data-photo='top'] .pt-photo {
+  display: flex;
+  justify-content: center;
+}
+.pt-meal[data-fit='contain'][data-photo='top'] .pt-photo-btn {
+  width: auto;
+  max-width: 100%;
+  border-radius: 10px;
+}
+.pt-meal[data-fit='contain'][data-photo='top'] .pt-photo-btn img {
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  object-position: center top;
+}
+/* 写真が左上に寄るので、枚数の表示も写真の上（左上）に出す */
+.pt-meal[data-fit='contain'][data-photo='left'] .pt-photo-count {
+  right: auto;
+  bottom: auto;
+  left: 6px;
+  top: 6px;
+}
+.pt-photo-count {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 99px;
+}
+.pt-photo-empty {
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--line);
+  color: var(--gray);
+  font-size: 0.85rem;
+}
+.pt-photo-tools {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  display: flex;
+  gap: 6px;
+}
+.pt-tool {
+  font-size: 0.75rem;
+  padding: 3px 9px;
+  border-radius: 99px;
+  border: 1px solid var(--green);
+  color: var(--green-dark);
+  background: rgba(255, 255, 255, 0.95);
+  cursor: pointer;
+}
+.pt-tool.is-danger {
+  border-color: #e3a2a2;
+  color: #b33a3a;
+}
+
+.pt-foods {
+  flex: 1 1 0;
+  list-style: none;
+  margin: 0;
+  padding: 0 2px;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  font-size: 0.88rem;
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr));
+  column-gap: 14px;
+  align-content: start;
+  /* 続きがあるときだけ下端に影が出る（最後の手段。通常は詰めて全部表示する） */
+  background:
+    linear-gradient(#fff 30%, rgba(255, 255, 255, 0)) top / 100% 24px no-repeat local,
+    linear-gradient(rgba(255, 255, 255, 0), #fff 70%) bottom / 100% 24px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, rgba(0, 0, 0, 0.18), transparent) top / 100% 10px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, rgba(0, 0, 0, 0.18), transparent) bottom / 100% 10px no-repeat scroll;
+}
+.pt-foods li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 0;
+  line-height: 1.3;
+  border-bottom: 1px solid #f0f2f1;
+}
+.pt-food-name {
+  min-width: 0;
+}
+.pt-food-name small {
+  display: block;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  color: var(--muted);
+}
+.pt-food-kcal {
+  font-variant-numeric: tabular-nums;
+  color: #3d4842;
+  white-space: nowrap;
+}
+.pt-meal[data-density='1'] .pt-food-name small,
+.pt-meal[data-density='2'] .pt-food-name small {
+  display: inline;
+  margin-left: 4px;
+}
+.pt-meal[data-density='3'] .pt-food-name small {
+  display: inline;
+  margin-left: 4px;
+}
+.pt-meal[data-density='2'] .pt-foods {
+  font-size: 0.78rem;
+}
+.pt-meal[data-density='2'] .pt-foods li {
+  padding: 1px 0;
+}
+.pt-meal[data-density='3'] .pt-foods {
+  font-size: 0.72rem;
+}
+.pt-meal[data-density='3'] .pt-foods li {
+  padding: 0;
+  line-height: 1.22;
+}
+
+/* スマートフォンの縦並び：高さの制限なし、写真は横長 4:3 */
+.pt-meal.is-flow {
+  height: auto;
+}
+.pt-meal.is-flow .pt-meal-body {
+  flex-direction: column;
+}
+.pt-meal.is-flow .pt-photo {
+  flex: none;
+  aspect-ratio: 4 / 3;
+}
+.pt-meal.is-flow .pt-foods {
+  flex: none;
+  overflow: visible;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ---------- 栄養 ---------- */
+.pt-nutrients {
+  display: flex;
+  flex-direction: column;
+}
+.pt-legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.pt-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-left: 6px;
+}
+.pt-nut-list {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-auto-flow: column;
+  column-gap: 18px;
+}
+.pt-nut {
+  display: grid;
+  grid-template-columns: 5.6rem 3.4rem minmax(1.5rem, 1fr) 2.4rem;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.8rem;
+  min-height: 0;
+  border-bottom: 1px solid #f0f2f1;
+}
+.pt-nut-name {
+  white-space: nowrap;
+}
+.pt-nut-amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pt-nut-amount small {
+  font-size: 0.65rem;
+  color: var(--muted);
+  margin-left: 1px;
+}
+.pt-nut-track {
+  position: relative;
+  height: 9px;
+  background: #f0f2f1;
+  border-radius: 99px;
+}
+.pt-nut-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 99px;
+}
+.pt-nut-ref {
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  border-left: 1.5px dashed #59645e;
+}
+.pt-box .is-deficient {
+  background: var(--blue);
+}
+.pt-box .is-adequate {
+  background: var(--green);
+}
+.pt-box .is-excess {
+  background: var(--orange);
+}
+.pt-box .is-unknown {
+  background: var(--gray);
+}
+.pt-judge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-align: center;
+  border-radius: 6px;
+  padding: 1px 0;
+}
+.pt-box .pt-judge.is-deficient {
+  background: #e4eefb;
+  color: #1d4f99;
+}
+.pt-box .pt-judge.is-adequate {
+  background: var(--green-light);
+  color: var(--green-dark);
+}
+.pt-box .pt-judge.is-excess {
+  background: #fdf0de;
+  color: #8a4b00;
+}
+.pt-box .pt-judge.is-unknown {
+  background: #f3f5f4;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.pt-pfc {
+  display: flex;
+  flex-direction: column;
+}
+.pt-pfc-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 99px;
+  overflow: hidden;
+  gap: 2px;
+  flex: none;
+}
+.pt-pfc .is-p {
+  background: #1f7a43;
+}
+.pt-pfc .is-f {
+  background: #f0b429;
+}
+.pt-pfc .is-c {
+  background: #8fcca6;
+}
+.pt-pfc .pt-title {
+  margin-bottom: 2px;
+}
+.pt-pfc {
+  padding-top: 5px;
+  padding-bottom: 5px;
+  justify-content: center;
+}
+.pt-pfc-legend {
+  list-style: none;
+  margin: 3px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  color: var(--muted);
+}
+.pt-pfc-legend li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 4px;
+  line-height: 1.2;
+}
+.pt-pfc-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.pt-pfc-legend span {
+  font-size: 0.68rem;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.pt-pfc-legend b {
+  grid-column: 2;
+  font-size: 0.95rem;
+  color: #1f2a24;
+  font-variant-numeric: tabular-nums;
+}
+.pt-pfc-legend .is-off b {
+  color: #c25e00;
+}
+/* 枠が狭いときは P・F・C の短い表記にする */
+.pt-pfc {
+  container-type: inline-size;
+}
+.pt-pfc-short {
+  display: none;
+}
+@container (max-width: 210px) {
+  .pt-pfc-long {
+    display: none;
+  }
+  .pt-pfc-short {
+    display: inline;
+    font-weight: 700;
+  }
+}
+
+/* ---------- 補足 ---------- */
+.pt-notes {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 4px 16px;
+  font-size: 0.82rem;
+  overflow-y: auto;
+}
+.pt-note-label {
+  font-weight: 700;
+  color: var(--green-dark);
+  margin-right: 6px;
+}
+
+/* ---------- 写真の拡大表示 ---------- */
+.pt-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(10, 20, 15, 0.82);
+  display: grid;
+  place-items: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+}
+.pt-viewer-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18rem;
+  width: min(100%, 1200px);
+  height: min(100%, 860px);
+  background: #fff;
+  border-radius: 18px;
+  overflow: hidden;
+}
+@media (orientation: portrait), (max-width: 767px) {
+  .pt-viewer-inner {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .pt-viewer-side {
+    max-height: 40vh;
+  }
+}
+.pt-viewer-photo {
+  position: relative;
+  background: #111;
+  min-height: 0;
+}
+.pt-viewer-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.pt-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.85);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+.pt-nav.is-prev {
+  left: 12px;
+}
+.pt-nav.is-next {
+  right: 12px;
+}
+.pt-dots {
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.pt-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.45);
+}
+.pt-dots .is-on {
+  background: #fff;
+}
+.pt-viewer-side {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  min-height: 0;
+}
+.pt-viewer-title {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #1f7a43;
+}
+.pt-viewer-title span {
+  margin-left: 8px;
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: #6b7670;
+}
+.pt-viewer-kcal {
+  margin: 2px 0 10px;
+  color: #6b7670;
+}
+.pt-viewer-kcal b {
+  font-size: 1.4rem;
+  color: #1f2a24;
+}
+.pt-viewer-side .pt-foods {
+  flex: 1;
+  font-size: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pt-viewer-close {
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid #d0d6d2;
+  background: #fff;
+  font-weight: 700;
+}
