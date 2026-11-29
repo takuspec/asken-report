@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dateWarnings, extractionToReport, isValidDate, mergeExtractions } from '../src/ai/convert';
+import { completeYear, dateWarnings, extractionToReport, isValidDate, mergeExtractions } from '../src/ai/convert';
 import type { AiExtraction, AiFood, AiMeal, AiNutrient } from '../src/ai/schema';
 
 const food = (name: string, kcal: number | null = 100): AiFood => ({ name, amount: '1個', kcal, unclear: false });
@@ -54,6 +54,15 @@ describe('レポートへの変換', () => {
   it('基準の種類は画像の上限・下限に従う', () => {
     const r = extractionToReport(ex({ nutrients: [nut('マグネシウム', 1, { rangeMin: 1, rangeMax: 2 }), nut('食塩相当量', 1, { rangeMax: 6 })] }), '2026-01-01');
     expect(r.nutrients.map((n) => n.limitType)).toEqual(['range', 'upper']);
+  });
+  it('年が無い日付は、選んだ日付に近い年を補う', () => {
+    expect(completeYear('12-31', '2027-01-02')).toBe('2026-12-31');
+    expect(completeYear('02-30', '2027-01-02')).toBeNull();
+    const r = extractionToReport(ex({ date: '11-25' }), '2026-11-30');
+    expect(r.date).toBe('2026-11-25');
+    expect(r.reviewNotes[0]).toContain('2026年');
+    const mixed = (a: string, b: string) => dateWarnings(ex({ date: null, images: [a, b].map((date, index) => ({ index, date, content: '' })) })).length;
+    expect([mixed('2026-11-25', '11-25'), mixed('11-25', '11-26'), mixed('2025-11-25', '2026-11-25')]).toEqual([0, 1, 1]);
   });
   it('日付が読めなければ選んだ日付を使い、確認に回す', () => {
     const r = extractionToReport(ex({ date: '2026-02-31' }), '2026-01-01');

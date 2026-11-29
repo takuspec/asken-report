@@ -87,7 +87,7 @@ export function BackupCard() {
   return (
     <Card title="バックアップ・復元">
       <p className="text-sm text-gray-600">
-        レポート（{reports.length}件）・食事写真・AIの読み取り結果・表示の配置を、1つのJSONファイルにします。接続先と合言葉は入りません。
+        レポート（{reports.length}件）・食事写真・AIの読み取り結果・表示の配置を、1つのJSONファイルにします。APIキーは入りません。
       </p>
       <label className="mt-2 flex items-center gap-2 text-sm">
         <input

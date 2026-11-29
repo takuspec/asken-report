@@ -7,7 +7,7 @@ import { isObj, normalizeReport } from './normalize';
 
 /**
  * JSON でのバックアップと復元。
- * 接続先の合言葉（API 中継の APP_TOKEN）は入れない。
+ * APIキーは入れない。
  */
 const APP = 'asken-report';
 const VERSION = 1;

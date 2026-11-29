@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { BackupCard } from '../components/BackupCard';
 import { Card } from '../components/Layout';
 import { navigate } from '../lib/router';
@@ -39,35 +40,7 @@ export function Settings() {
         </button>
       </Card>
 
-      <Card title="AI解析の接続先">
-        <div className="grid gap-3">
-          <label className="grid gap-1 text-sm">
-            中継サーバー（Cloudflare Worker）の URL
-            <input
-              value={s.apiUrl}
-              placeholder="空欄のときはデモ接続（APIを使いません）"
-              onChange={(e) => updateSettings({ apiUrl: e.target.value.trim() })}
-              className="rounded-xl border border-gray-300 px-3 py-2 text-base"
-              inputMode="url"
-              autoCapitalize="off"
-              autoCorrect="off"
-            />
-          </label>
-          <label className="grid gap-1 text-sm">
-            アクセス用の合言葉（Worker の APP_TOKEN）
-            <input
-              type="password"
-              value={s.apiToken}
-              onChange={(e) => updateSettings({ apiToken: e.target.value })}
-              className="rounded-xl border border-gray-300 px-3 py-2 text-base"
-              autoComplete="off"
-            />
-          </label>
-          <p className="text-xs text-gray-500">
-            Anthropic の API キーはアプリには入れず、Worker 側にだけ置きます。合言葉はこの端末にだけ保存されます。
-          </p>
-        </div>
-      </Card>
+      <ApiKeyCard />
 
       <Card title="画像解析のモデル">
         <select
@@ -88,6 +61,63 @@ export function Settings() {
 
       <BackupCard />
     </div>
+  );
+}
+
+/** Claude の API キー */
+function ApiKeyCard() {
+  const s = useSettings();
+  const [text, setText] = useState('');
+  const key = text.trim();
+  const odd = key !== '' && !/^sk-ant-[\w-]+$/.test(key);
+  return (
+    <Card title="AI解析（Claude）">
+      {s.apiKey ? (
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <span>APIキー：登録済み（末尾 {s.apiKey.slice(-4)}）</span>
+          <button
+            className="text-red-700 underline"
+            onClick={() => {
+              if (confirm('この端末からAPIキーを消しますか？')) updateSettings({ apiKey: '' });
+            }}
+          >
+            消す
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="grid min-w-0 flex-1 gap-1 text-sm">
+            APIキー
+            <input
+              type="password"
+              value={text}
+              placeholder="sk-ant-…"
+              onChange={(e) => setText(e.target.value)}
+              className="rounded-xl border border-gray-300 px-3 py-2 text-base"
+              autoComplete="off"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+            />
+          </label>
+          <button
+            disabled={!key || odd}
+            onClick={() => {
+              updateSettings({ apiKey: key });
+              setText('');
+            }}
+            className="rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40"
+          >
+            登録
+          </button>
+        </div>
+      )}
+      {odd && <p className="mt-2 text-sm text-red-700">「sk-ant-」で始まるキーを、そのまま貼り付けてください。</p>}
+      <p className="mt-3 text-xs text-gray-500">
+        Claude Console で作ったキーを入れます。キーはこの端末にだけ保存され、バックアップには入りません。解析するときだけ、スクリーンショットが Anthropic に直接送られ、使った分の料金がかかります。
+        未登録のときは見本の結果になります。
+      </p>
+    </Card>
   );
 }
 

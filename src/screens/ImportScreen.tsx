@@ -27,7 +27,7 @@ export function ImportScreen({ fallbackDate }: { fallbackDate?: string | null })
     return () => clearInterval(t);
   }, [busy]);
 
-  const demo = !settings.apiUrl.trim();
+  const demo = !settings.apiKey;
   const modelLabel = MODEL_OPTIONS.find((m) => m.id === settings.model)?.label ?? settings.model;
   const cached = images.length > 0 && findCached(demo ? 'demo' : settings.model, images.map((i) => i.hash));
 
@@ -66,6 +66,8 @@ export function ImportScreen({ fallbackDate }: { fallbackDate?: string | null })
     if (draft && !confirm('確認途中のレポートがあります。新しい解析結果に置き換えますか？')) return;
     setError(null);
     setStartedAt(Date.now());
+    // 解析中に画面が消えると通信が切れるため、消えないようにする（使えない端末では何もしない）
+    const lock = await navigator.wakeLock?.request('screen').catch(() => null);
     try {
       const out = await analyzeImages(images, settings, setProgress, { force });
       const report = extractionToReport(out.extraction, fallbackDate || logicalToday(settings.dayBoundaryHour));
@@ -84,6 +86,8 @@ export function ImportScreen({ fallbackDate }: { fallbackDate?: string | null })
     } catch (e) {
       setProgress(null);
       setError(e instanceof AnalyzeError ? e.message : '解析中にエラーが発生しました。もう一度お試しください。');
+    } finally {
+      void lock?.release().catch(() => undefined);
     }
   };
 
@@ -169,8 +173,8 @@ export function ImportScreen({ fallbackDate }: { fallbackDate?: string | null })
 
       <Card title="AI解析">
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt className="text-gray-500">接続先</dt>
-          <dd>{demo ? 'デモ接続（APIを使わず、サンプルの解析結果を返します）' : settings.apiUrl}</dd>
+          <dt className="text-gray-500">送り先</dt>
+          <dd>{demo ? '見本の結果を返します（画像は送りません）' : 'この端末から Claude（Anthropic）へ直接送ります'}</dd>
           <dt className="text-gray-500">モデル</dt>
           <dd>{demo ? '—' : modelLabel}</dd>
           <dt className="text-gray-500">送信</dt>
@@ -180,8 +184,10 @@ export function ImportScreen({ fallbackDate }: { fallbackDate?: string | null })
             ・長辺1568pxに縮小して送ります
           </dd>
         </dl>
-        {!demo && !settings.apiToken && (
-          <p className="mt-2 text-sm text-red-700">設定でアクセス用の合言葉が入力されていません。</p>
+        {demo && (
+          <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            APIキーが未設定のため、登録した画像とは関係のない見本の結果になります。「設定」でAPIキーを入れると、実際に読み取ります。
+          </p>
         )}
         {cached && (
           <p className="mt-2 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">
@@ -222,8 +228,7 @@ export function ImportScreen({ fallbackDate }: { fallbackDate?: string | null })
                 <div className="h-2 overflow-hidden rounded-full bg-gray-100">
                   <div className="h-full w-1/3 animate-pulse rounded-full bg-brand-500" />
                 </div>
-                {progress.retry > 0 && <div className="text-amber-700">混雑のため再試行しています（{progress.retry}回目）</div>}
-                {!demo && <div className="text-xs text-gray-500">画像の枚数によっては1〜2分かかります。</div>}
+                {!demo && <div className="text-xs text-gray-500">画像の枚数によっては1〜2分かかります。終わるまで、このアプリを開いたままにしてください。</div>}
               </>
             )}
           </div>

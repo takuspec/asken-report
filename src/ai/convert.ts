@@ -156,9 +156,12 @@ export function mergeExtractions(list: AiExtraction[]): MergeResult {
 
 /** 画像ごとの日付が混在していないか調べる */
 export function dateWarnings(e: AiExtraction): string[] {
-  const dates = [...new Set(e.images.map((i) => i.date).filter((d): d is string => !!d))];
-  if (e.date && !dates.includes(e.date)) dates.unshift(e.date);
-  if (dates.length > 1) return [`異なる日付の画像が混在しています（${dates.join('、')}）。記録日を確認してください。`];
+  // 年のある画像と無い画像が混ざるので、月日でそろえて比べる（年どうしが違う場合も拾う）
+  const all = [e.date, ...e.images.map((i) => i.date)].filter((d): d is string => !!d);
+  const days = new Set(all.map((d) => d.slice(-5)));
+  const years = new Set(all.filter((d) => d.length === 10).map((d) => d.slice(0, 4)));
+  const dates = [...new Set(all)];
+  if (days.size > 1 || years.size > 1) return [`異なる日付の画像が混在しています（${dates.join('、')}）。記録日を確認してください。`];
   return [];
 }
 
@@ -169,13 +172,25 @@ export function isValidDate(s: unknown): s is string {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 }
 
+/** 月日だけの記録日に、選んだ日付にいちばん近くなる年を補う */
+export function completeYear(monthDay: string, near: string): string | null {
+  if (!/^\d{2}-\d{2}$/.test(monthDay) || !isValidDate(near)) return null;
+  const y = Number(near.slice(0, 4));
+  const time = (d: string) => Date.parse(`${d}T00:00:00Z`);
+  const list = [y - 1, y, y + 1].map((v) => `${v}-${monthDay}`).filter(isValidDate);
+  list.sort((a, b) => Math.abs(time(a) - time(near)) - Math.abs(time(b) - time(near)));
+  return list[0] ?? null;
+}
+
 /* ---------- DailyReport への変換 ---------- */
 
 export function extractionToReport(e: AiExtraction, fallbackDate: string, base?: DailyReport): DailyReport {
   const now = new Date().toISOString();
   const reviewNotes = [...e.unclear];
-  const date = isValidDate(e.date) ? e.date : fallbackDate;
-  if (date !== e.date) reviewNotes.unshift('記録日を読み取れなかったため、作成時に選んだ日付にしています');
+  const completed = e.date ? completeYear(e.date, fallbackDate) : null;
+  const date = isValidDate(e.date) ? e.date : (completed ?? fallbackDate);
+  if (completed) reviewNotes.unshift(`画像に年が無いため、記録日を${date.slice(0, 4)}年としています`);
+  else if (date !== e.date) reviewNotes.unshift('記録日を読み取れなかったため、作成時に選んだ日付にしています');
 
   const meals: Meal[] = MEAL_ORDER.map((t: MealType) => {
     const same = e.meals.filter((x) => x.type === t);

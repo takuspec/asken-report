@@ -5,10 +5,8 @@ export interface Settings {
   dayBoundaryHour: 0 | 9;
   /** 画像解析に使う Claude モデル */
   model: string;
-  /** API 中継（Cloudflare Worker）の URL。空ならデモ接続（API を使わずサンプルの結果を返す） */
-  apiUrl: string;
-  /** Worker に送るアクセス用の合言葉（APP_TOKEN） */
-  apiToken: string;
+  /** Claude の API キー。この端末にだけ保存する。空ならデモ（API を使わず見本の結果を返す） */
+  apiKey: string;
 }
 
 export const MODEL_OPTIONS = [
@@ -18,7 +16,7 @@ export const MODEL_OPTIONS = [
 ];
 
 const KEY = 'asken-report:settings';
-const DEFAULTS: Settings = { dayBoundaryHour: 0, model: 'claude-opus-5-5', apiUrl: '', apiToken: '' };
+const DEFAULTS: Settings = { dayBoundaryHour: 0, model: 'claude-opus-5-5', apiKey: '' };
 
 function load(): Settings {
   try {
@@ -47,7 +45,7 @@ export function updateSettings(patch: Partial<Settings>) {
   listeners.forEach((l) => l());
 }
 
-/** バックアップに入れる設定（接続先と合言葉は入れない） */
+/** バックアップに入れる設定（APIキーは入れない） */
 export const settingsForBackup = () => ({ dayBoundaryHour: current.dayBoundaryHour, model: current.model });
 
 export function restoreSettings(raw: unknown) {
