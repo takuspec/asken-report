@@ -11,7 +11,7 @@ const ex = (p: Partial<AiExtraction> = {}): AiExtraction => ({
   date: '2026-11-25',
   images: [],
   summary: { healthScore: null, intakeKcal: null, targetKcal: null, burnedKcal: null, weightKg: null, bodyFatPct: null, steps: null },
-  meals: [], nutrients: [], exercises: [], advice: null, unclear: [], ...p,
+  meals: [], nutrients: [], exercises: [], advice: null, sleep: null, unclear: [], ...p,
 });
 
 describe('統合', () => {

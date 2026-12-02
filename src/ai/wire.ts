@@ -56,6 +56,7 @@ export const WIRE_SCHEMA = obj({
   ),
   exercises: arr(obj({ name: s('運動の内容'), minutes: s('時間（分）'), kcal: s('消費カロリー') })),
   advice: s('あすけんのアドバイス文'),
+  sleep: s('カラダ記録の睡眠（画像の表記のまま。例: 6時間30分）'),
   unclear: arr({ type: 'string', description: '確認が必要な点（日本語）' }),
 });
 
@@ -135,6 +136,7 @@ export function parseWire(text: string): AiExtraction {
       return { name, minutes: num(e.minutes, `${name}の時間`), kcal: num(e.kcal, `${name}のカロリー`) };
     }),
     advice: str(root.advice),
+    sleep: str(root.sleep),
     unclear,
   };
 }

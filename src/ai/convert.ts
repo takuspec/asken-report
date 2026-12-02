@@ -10,9 +10,12 @@ import type { AiExtraction, AiFood, AiNutrient } from './schema';
 
 /** 既知の栄養素：表記ゆれを吸収してキー・表示名・基準の種類を決める */
 const KNOWN_NUTRIENTS: { key: string; name: string; limit: LimitType; aliases: string[] }[] = [
+  { key: 'energy', name: 'エネルギー', limit: 'range', aliases: ['エネルギー'] },
   { key: 'protein', name: 'たんぱく質', limit: 'range', aliases: ['たんぱく質', 'タンパク質', '蛋白質'] },
   { key: 'fat', name: '脂質', limit: 'range', aliases: ['脂質'] },
   { key: 'carbohydrate', name: '炭水化物', limit: 'range', aliases: ['炭水化物'] },
+  { key: 'sugar', name: '糖質', limit: 'range', aliases: ['糖質'] },
+  { key: 'potassium', name: 'カリウム', limit: 'lower', aliases: ['カリウム'] },
   { key: 'calcium', name: 'カルシウム', limit: 'range', aliases: ['カルシウム'] },
   { key: 'magnesium', name: 'マグネシウム', limit: 'lower', aliases: ['マグネシウム'] },
   { key: 'iron', name: '鉄', limit: 'range', aliases: ['鉄', '鉄分'] },
@@ -148,6 +151,7 @@ export function mergeExtractions(list: AiExtraction[]): MergeResult {
       nutrients: [...nutMap.values()],
       exercises,
       advice: list.map((e) => e.advice).find((a) => a) ?? null,
+      sleep: list.map((e) => e.sleep).find((a) => a) ?? null,
       unclear: [...new Set(list.flatMap((e) => e.unclear))],
     },
     warnings,
@@ -250,7 +254,7 @@ export function extractionToReport(e: AiExtraction, fallbackDate: string, base?:
     nutrients: [...known, ...others],
     exercises: e.exercises.map((x) => ({ id: uid(), ...x })),
     notes: {
-      sleep: base?.notes.sleep ?? null,
+      sleep: e.sleep ?? base?.notes.sleep ?? null,
       condition: base?.notes.condition ?? null,
       freeText: base?.notes.freeText ?? null,
       advice: e.advice,

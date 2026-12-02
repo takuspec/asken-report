@@ -69,17 +69,40 @@ export const PFC_TARGETS = {
   c: { min: 50, max: 65 },
 } as const;
 
+/** 基準値の文字（例：800〜2,500mg、3,000mg以上、7.5g未満）。無ければ null */
+export function rangeLabel(n: Nutrient): string | null {
+  const f = (v: number) => fmtNutrient(v, n.unit);
+  const { rangeMin: lo, rangeMax: hi } = n;
+  if (lo != null && hi != null) return `${f(lo)}〜${f(hi)}${n.unit}`;
+  if (lo != null) return `${f(lo)}${n.unit}以上`;
+  if (hi != null) return `${f(hi)}${n.unit}未満`;
+  if (n.reference != null) return `${f(n.reference)}${n.unit}`;
+  return null;
+}
+
+/**
+ * 栄養素のバーの目盛り。下限（または目標）と摂取量が見える長さにし、
+ * 上限は超えているときと上限だけの栄養素のときにだけ線を引く（大きな上限でバーがつぶれないように）。
+ */
+export function nutrientBar(n: Nutrient): { fill: number | null; marks: number[] } {
+  const lo = n.rangeMin ?? (n.rangeMax == null ? n.reference : null);
+  const hi = n.rangeMax;
+  const amount = n.amount ?? 0;
+  const domain = Math.max(amount, lo ?? 0, n.limitType === 'upper' || lo == null ? (hi ?? 0) : 0) * 1.15;
+  if (!(domain > 0)) return { fill: null, marks: [] };
+  const pos = (v: number) => (v / domain) * 100;
+  const marks = [lo, hi].filter((v): v is number => v != null && v > 0 && v <= domain).map(pos);
+  return { fill: n.amount == null ? null : pos(n.amount), marks };
+}
+
 /** 数値表示（null は「—」） */
 export function fmt(v: number | null | undefined, digits = 0): string {
   if (v == null || Number.isNaN(v)) return '—';
   return v.toLocaleString('ja-JP', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
-/** 栄養素の値を、単位に合った桁数で表示する */
-export function fmtNutrient(v: number | null, unit: string): string {
+/** 栄養素の値。記録の値を丸めすぎないよう、小数は2桁まで出す（あすけんの表示と同じ桁になる） */
+export function fmtNutrient(v: number | null, _unit?: string): string {
   if (v == null) return '—';
-  const a = Math.abs(v);
-  // 元の値を丸めすぎないよう、小さい値ほど小数を残す
-  const digits = a >= 100 ? 0 : unit === 'g' ? 1 : a < 10 ? (a < 1 ? 2 : 1) : unit === 'mg' ? 1 : 0;
-  return v.toLocaleString('ja-JP', { maximumFractionDigits: digits });
+  return v.toLocaleString('ja-JP', { maximumFractionDigits: 2 });
 }

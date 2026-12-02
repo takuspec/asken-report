@@ -151,6 +151,7 @@ function demoExtraction(imageCount: number): AiExtraction {
     })),
     exercises: r.exercises.map(({ name, minutes, kcal }) => ({ name, minutes, kcal })),
     advice: r.notes.advice,
+    sleep: r.notes.sleep,
     unclear: ['昼食「ミネストローネ」のカロリーの文字が小さく不鮮明（デモ）'],
   };
 }

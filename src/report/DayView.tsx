@@ -28,7 +28,8 @@ export function DayView({ report, handlers = {} }: { report: DailyReport; handle
         );
       })}
       <PfcPart nutrients={report.nutrients} />
-      <div className="h-[30rem]">
+      {/* 栄養素の数に合わせた高さ（iPhone では縦にスクロールして見る） */}
+      <div style={{ height: `${4 + report.nutrients.length * 1.9}rem` }}>
         <NutrientsPart nutrients={report.nutrients} />
       </div>
       <NotesPart report={report} />

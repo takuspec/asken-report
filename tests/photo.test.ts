@@ -65,6 +65,15 @@ describe('振り分け', () => {
     expect(go('2026-11-25T02:20', t, 9)).toBeNull();
     expect(go('2026-11-26T02:20', t, 0)).toBe('dinner');
   });
+  it('夜勤：食事の順番から日付をまたいだと判断する（実際の記録の時刻）', () => {
+    const t = { breakfast: '19:28', lunch: '00:42', dinner: '03:57' };
+    expect(go('2026-11-25T19:30', t)).toBe('breakfast');
+    expect(go('2026-11-26T00:50', t)).toBe('lunch');
+    expect(go('2026-11-26T04:05', t)).toBe('dinner');
+    expect(go('2026-11-25T00:50', t)).toBeNull();
+    const late = { breakfast: '18:00', lunch: '23:30', dinner: '06:10' };
+    expect(go('2026-11-26T06:00', late)).toBe('dinner');
+  });
   it('食事時刻が無ければ時間帯で決める（夜勤の設定では決めない）', () => {
     expect(['07:10', '12:20', '15:30', '19:00', '23:00'].map((x) => go(`2026-11-25T${x}`))).toEqual(['breakfast', 'lunch', 'snack', 'dinner', 'snack']);
     expect(go('2026-11-25T12:20', {}, 9)).toBeNull();

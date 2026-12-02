@@ -18,7 +18,7 @@ const original = (hash: string) => ({ hash, name: `${hash}.png`, type: 'image/jp
 const extraction = {
   at: '2026-11-25T00:00:00Z', model: 'm', demo: false, hashes: ['h'], warnings: [],
   extraction: {
-    date: null, images: [], meals: [], nutrients: [], exercises: [], advice: null, unclear: [],
+    date: null, images: [], meals: [], nutrients: [], exercises: [], advice: null, sleep: null, unclear: [],
     summary: { healthScore: 1, intakeKcal: null, targetKcal: null, burnedKcal: null, weightKg: null, bodyFatPct: null, steps: null },
   },
 };

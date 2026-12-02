@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { MEAL_LABELS, type DailyReport, type Meal, type MealType, type Nutrient } from '../types/report';
 import type { MealOptions, StatKind } from '../layout/types';
-import { JUDGEMENT_LABELS, PFC_TARGETS, fmt, fmtNutrient, judgeNutrient, percentOfReference, pfcBalance } from '../lib/nutrition';
+import { JUDGEMENT_LABELS, PFC_TARGETS, fmt, fmtNutrient, judgeNutrient, nutrientBar, pfcBalance, rangeLabel } from '../lib/nutrition';
 import { Photo } from '../components/Photo';
 import './parts.css';
 
@@ -273,8 +273,6 @@ export function PhotoViewer({ meal, start, onClose }: { meal: Meal; start: numbe
 
 /* ---------- 栄養 ---------- */
 
-const SCALE_MAX = 200;
-
 export function NutrientsPart({ nutrients, columns = 1 }: { nutrients: Nutrient[]; columns?: number }) {
   const rows = Math.ceil(nutrients.length / columns);
   return (
@@ -304,20 +302,27 @@ export function NutrientsPart({ nutrients, columns = 1 }: { nutrients: Nutrient[
 
 function NutrientRow({ n }: { n: Nutrient }) {
   const j = judgeNutrient(n);
-  const pct = percentOfReference(n);
-  const fill = pct == null ? null : (Math.min(pct, SCALE_MAX) / SCALE_MAX) * 100;
+  const { fill, marks } = nutrientBar(n);
+  const range = rangeLabel(n);
   return (
     <div className="pt-nut">
-      <span className="pt-nut-name">{n.name}</span>
-      <span className="pt-nut-amount">
-        {fmtNutrient(n.amount, n.unit)}
-        <small>{n.amount != null ? n.unit : ''}</small>
-      </span>
-      <span className="pt-nut-track">
-        {fill != null && <span className={`pt-nut-fill is-${j}`} style={{ width: `${fill}%` }} />}
-        <span className="pt-nut-ref" />
-      </span>
-      <span className={`pt-judge is-${j}`}>{JUDGEMENT_LABELS[j]}</span>
+      <div className="pt-nut-top">
+        <span className="pt-nut-name">{n.name}</span>
+        <span className="pt-nut-amount">
+          {fmtNutrient(n.amount, n.unit)}
+          <small>{n.amount != null ? n.unit : ''}</small>
+        </span>
+        <span className={`pt-judge is-${j}`}>{JUDGEMENT_LABELS[j]}</span>
+      </div>
+      <div className="pt-nut-bottom">
+        <span className="pt-nut-track">
+          {fill != null && <span className={`pt-nut-fill is-${j}`} style={{ width: `${fill}%` }} />}
+          {marks.map((m) => (
+            <span key={m} className="pt-nut-mark" style={{ left: `${m}%` }} />
+          ))}
+        </span>
+        <span className="pt-nut-range">{range ? `基準 ${range}` : ''}</span>
+      </div>
     </div>
   );
 }

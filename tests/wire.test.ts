@@ -10,6 +10,7 @@ const wire = (p: object = {}) =>
     nutrients: [{ name: '鉄', amount: '7.8', unit: 'mg', reference: '', rangeMin: '', rangeMax: '', judgement: 'none', unclear: true }],
     exercises: [],
     advice: '',
+    sleep: '6時間',
     unclear: [],
     ...p,
   });
