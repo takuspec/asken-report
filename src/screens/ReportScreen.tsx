@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { DaySwiper, type DaySwiperHandle } from '../components/DaySwiper';
 import { formatJaDate, weekdayJa } from '../lib/date';
 import { orientForMeal, resizeImage } from '../lib/image';
 import { navigate } from '../lib/router';
@@ -11,7 +12,8 @@ import { useSettings } from '../store/settings';
 import { storageErrorMessage } from '../store/db';
 import { findReport, updateReport, useReports } from '../store/reports';
 import { useViewport } from '../lib/viewport';
-import { MEAL_ORDER, type Meal, type MealType } from '../types/report';
+import { MEAL_ORDER, type DailyReport, type Meal, type MealType } from '../types/report';
+import type { PartBox } from '../layout/types';
 
 /** 1日分の表示画面。iPad では画面いっぱいに表示し、前日・翌日へ移動できる */
 export function ReportScreen({ id }: { id: string }) {
@@ -24,14 +26,50 @@ export function ReportScreen({ id }: { id: string }) {
   const { photoTurn } = useSettings();
   const vp = useViewport();
 
+  // 日付順（古い→新しい）に並べ、指で前後の日へ送る
+  const ordered = useMemo(() => [...reports].sort((a, b) => a.date.localeCompare(b.date)), [reports]);
+  const found = ordered.findIndex((r) => r.id === id);
+  const days = found >= 0 ? ordered : report ? [report] : [];
+  const index = Math.max(0, found);
+  /** 送っている途中で、いま画面の真ん中にある日 */
+  const [live, setLive] = useState(index);
+  useEffect(() => setLive(index), [index]);
+  const shown = days[live] ?? report;
+  const swiper = useRef<DaySwiperHandle>(null);
+
   useEffect(() => {
-    if (report) document.title = `食事レポート ${report.date}`;
+    if (shown) document.title = `食事レポート ${shown.date}`;
     return () => {
       document.title = '食事・健康管理レポート';
     };
-  }, [report]);
+  }, [shown]);
 
-  if (!report) {
+  const handlers = useMemo<PartHandlers>(() => {
+    const updateMeal = (type: MealType, fn: (m: Meal) => Meal) => {
+      void updateReport(id, (r) => ({
+        ...r,
+        meals: MEAL_ORDER.map(
+          (t) => r.meals.find((m) => m.type === t) ?? { type: t, time: null, totalKcal: null, items: [], photos: [] },
+        ).map((m) => (m.type === type ? fn(m) : m)),
+      })).catch((e) => alert(storageErrorMessage(e)));
+    };
+    const addPhotos = async (type: MealType, files: File[]) => {
+      try {
+        const urls = await Promise.all(files.map(async (f) => orientForMeal(await resizeImage(f), type, photoTurn)));
+        updateMeal(type, (m) => ({ ...m, photos: [...m.photos, ...urls] }));
+      } catch {
+        alert('写真を読み込めませんでした。');
+      }
+    };
+    return {
+      editing,
+      onOpenPhoto: (meal, index) => setZoom({ meal, index }),
+      onAddPhotos: (t, files) => void addPhotos(t, files),
+      onRemovePhoto: (t, i) => updateMeal(t, (m) => ({ ...m, photos: m.photos.filter((_, k) => k !== i) })),
+    };
+  }, [editing, id, photoTurn]);
+
+  if (!report || !shown) {
     return (
       <div className="p-6">
         <p>レポートが見つかりません。</p>
@@ -42,38 +80,13 @@ export function ReportScreen({ id }: { id: string }) {
     );
   }
 
-  // 日付順（古い→新しい）で前後の日を探す
-  const ordered = [...reports].sort((a, b) => a.date.localeCompare(b.date));
-  const idx = ordered.findIndex((r) => r.id === id);
-  const prev = ordered[idx - 1];
-  const next = idx >= 0 ? ordered[idx + 1] : undefined;
-
-  const updateMeal = (type: MealType, fn: (m: Meal) => Meal) => {
-    void updateReport(id, (r) => ({
-      ...r,
-      meals: MEAL_ORDER.map(
-        (t) => r.meals.find((m) => m.type === t) ?? { type: t, time: null, totalKcal: null, items: [], photos: [] },
-      ).map((m) => (m.type === type ? fn(m) : m)),
-    })).catch((e) => alert(storageErrorMessage(e)));
-  };
-
-  const addPhotos = async (type: MealType, files: File[]) => {
-    try {
-      const urls = await Promise.all(files.map(async (f) => orientForMeal(await resizeImage(f), type, photoTurn)));
-      updateMeal(type, (m) => ({ ...m, photos: [...m.photos, ...urls] }));
-    } catch {
-      alert('写真を読み込めませんでした。');
-    }
+  /** 止まった日を URL にする（戻るで1日ずつ戻らないよう、履歴は増やさない） */
+  const settle = (i: number) => {
+    const d = days[i];
+    if (d && d.id !== id) window.location.replace(`#/report/${encodeURIComponent(d.id)}`);
   };
 
   const issues = editing ? validateReport(report) : [];
-
-  const handlers: PartHandlers = {
-    editing,
-    onOpenPhoto: (meal, index) => setZoom({ meal, index }),
-    onAddPhotos: (t, files) => void addPhotos(t, files),
-    onRemovePhoto: (t, i) => updateMeal(t, (m) => ({ ...m, photos: m.photos.filter((_, k) => k !== i) })),
-  };
 
   return (
     <div className="flex min-h-dvh flex-col bg-gray-100 md:h-dvh">
@@ -83,14 +96,14 @@ export function ReportScreen({ id }: { id: string }) {
             ‹<span className="hidden sm:inline"> ホーム</span>
           </button>
           <div className="mx-auto flex items-center sm:gap-1">
-            <DayButton label="前の日" disabled={!prev} onClick={() => prev && navigate(`/report/${prev.id}`)}>
+            <DayButton label="前の日" disabled={editing || live <= 0} onClick={() => swiper.current?.go(-1)}>
               ‹
             </DayButton>
             <h1 className="whitespace-nowrap text-center text-base font-bold sm:min-w-[11em] sm:text-lg">
-              {formatJaDate(report.date)}
-              <span className="ml-1 text-sm font-normal text-gray-500 sm:text-base">（{weekdayJa(report.date)}）</span>
+              {formatJaDate(shown.date)}
+              <span className="ml-1 text-sm font-normal text-gray-500 sm:text-base">（{weekdayJa(shown.date)}）</span>
             </h1>
-            <DayButton label="次の日" disabled={!next} onClick={() => next && navigate(`/report/${next.id}`)}>
+            <DayButton label="次の日" disabled={editing || live >= days.length - 1} onClick={() => swiper.current?.go(1)}>
               ›
             </DayButton>
           </div>
@@ -129,17 +142,29 @@ export function ReportScreen({ id }: { id: string }) {
           </ul>
         )}
       </header>
-      {vp.tablet ? (
-        <div className="relative min-h-0 flex-1">
-          <LayoutView boxes={layout[vp.orientation]} report={report} handlers={handlers} />
-        </div>
-      ) : (
-        <DayView report={report} handlers={handlers} />
-      )}
+      <div className={vp.tablet ? 'relative min-h-0 flex-1' : ''}>
+        <DaySwiper
+          ref={swiper}
+          count={days.length}
+          index={index}
+          axes={vp.tablet ? 'xy' : 'x'}
+          fill={vp.tablet}
+          disabled={editing || zoom != null}
+          onLive={setLive}
+          onSettle={settle}
+        >
+          {(i) => <Day report={days[i]} tablet={vp.tablet} boxes={layout[vp.orientation]} handlers={handlers} />}
+        </DaySwiper>
+      </div>
       {zoom && <PhotoViewer meal={zoom.meal} start={zoom.index} onClose={() => setZoom(null)} />}
     </div>
   );
 }
+
+/** 1日分のページ。送っている間に描き直さないよう、内容が変わったときだけ描く */
+const Day = memo(function Day({ report, tablet, boxes, handlers }: { report: DailyReport; tablet: boolean; boxes: PartBox[]; handlers: PartHandlers }) {
+  return tablet ? <LayoutView boxes={boxes} report={report} handlers={handlers} /> : <DayView report={report} handlers={handlers} />;
+});
 
 function DayButton({
   children,
