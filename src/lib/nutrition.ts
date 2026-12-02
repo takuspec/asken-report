@@ -81,18 +81,21 @@ export function rangeLabel(n: Nutrient): string | null {
 }
 
 /**
- * 栄養素のバーの目盛り。下限（または目標）と摂取量が見える長さにし、
- * 上限は超えているときと上限だけの栄養素のときにだけ線を引く（大きな上限でバーがつぶれないように）。
+ * 栄養素のバーの目盛り。どの栄養素も同じ物差しで見られるよう、
+ * 基準（下限。上限だけの栄養素は上限）をバーの真ん中に置き、バーの端を基準の2倍とする。
+ * 物差しから外れる上限（カルシウムの2,500mgなど）は線にせず、文字で出す。
  */
-export function nutrientBar(n: Nutrient): { fill: number | null; marks: number[] } {
-  const lo = n.rangeMin ?? (n.rangeMax == null ? n.reference : null);
+export const BAR_BASE = 50;
+export function nutrientBar(n: Nutrient): { fill: number | null; marks: number[]; over: boolean } {
+  const lo = n.rangeMin;
   const hi = n.rangeMax;
-  const amount = n.amount ?? 0;
-  const domain = Math.max(amount, lo ?? 0, n.limitType === 'upper' || lo == null ? (hi ?? 0) : 0) * 1.15;
-  if (!(domain > 0)) return { fill: null, marks: [] };
+  const base = n.limitType === 'upper' ? (hi ?? lo) : (lo ?? hi ?? n.reference);
+  if (base == null || !(base > 0)) return { fill: null, marks: [], over: false };
+  const domain = (base * 100) / BAR_BASE;
   const pos = (v: number) => (v / domain) * 100;
-  const marks = [lo, hi].filter((v): v is number => v != null && v > 0 && v <= domain).map(pos);
-  return { fill: n.amount == null ? null : pos(n.amount), marks };
+  const marks = [lo ?? (hi == null ? n.reference : null), hi].filter((v): v is number => v != null && v > 0 && v <= domain).map(pos);
+  if (n.amount == null) return { fill: null, marks, over: false };
+  return { fill: Math.min(100, pos(Math.max(0, n.amount))), marks, over: n.amount > domain };
 }
 
 /** 数値表示（null は「—」） */

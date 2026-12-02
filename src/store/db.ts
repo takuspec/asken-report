@@ -41,6 +41,8 @@ export interface PendingRec {
   name: string;
   type: string;
   data: ArrayBuffer;
+  /** 'food' は食事写真（解析には送らず、解析のあとで食事に振り分ける） */
+  kind?: 'food';
 }
 
 interface StoreMap {

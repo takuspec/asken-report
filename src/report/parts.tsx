@@ -302,27 +302,28 @@ export function NutrientsPart({ nutrients, columns = 1 }: { nutrients: Nutrient[
 
 function NutrientRow({ n }: { n: Nutrient }) {
   const j = judgeNutrient(n);
-  const { fill, marks } = nutrientBar(n);
+  const { fill, marks, over } = nutrientBar(n);
   const range = rangeLabel(n);
   return (
     <div className="pt-nut">
       <div className="pt-nut-top">
-        <span className="pt-nut-name">{n.name}</span>
+        <span className="pt-nut-label">
+          <span className="pt-nut-name">{n.name}</span>
+          {range && <span className="pt-nut-range">基準 {range}</span>}
+        </span>
         <span className="pt-nut-amount">
           {fmtNutrient(n.amount, n.unit)}
           <small>{n.amount != null ? n.unit : ''}</small>
         </span>
         <span className={`pt-judge is-${j}`}>{JUDGEMENT_LABELS[j]}</span>
       </div>
-      <div className="pt-nut-bottom">
-        <span className="pt-nut-track">
-          {fill != null && <span className={`pt-nut-fill is-${j}`} style={{ width: `${fill}%` }} />}
-          {marks.map((m) => (
-            <span key={m} className="pt-nut-mark" style={{ left: `${m}%` }} />
-          ))}
-        </span>
-        <span className="pt-nut-range">{range ? `基準 ${range}` : ''}</span>
-      </div>
+      {/* どの栄養素も同じ長さのバー。真ん中の線が基準 */}
+      <span className={`pt-nut-track${over ? ' is-over' : ''}`}>
+        {fill != null && <span className={`pt-nut-fill is-${j}`} style={{ width: `${fill}%` }} />}
+        {marks.map((m) => (
+          <span key={m} className="pt-nut-mark" style={{ left: `${m}%` }} />
+        ))}
+      </span>
     </div>
   );
 }

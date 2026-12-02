@@ -416,14 +416,17 @@
   gap: 6px;
   line-height: 1.2;
 }
-.pt-nut-bottom {
-  display: grid;
-  grid-template-columns: minmax(2rem, 1fr) auto;
-  align-items: center;
+/* 名前と基準値。狭いときは基準値のほうを省略する */
+.pt-nut-label {
+  display: flex;
+  align-items: baseline;
   gap: 6px;
+  min-width: 0;
+  overflow: hidden;
 }
 .pt-nut-name {
   white-space: nowrap;
+  flex: none;
 }
 .pt-nut-amount {
   text-align: right;
@@ -452,6 +455,13 @@
   line-height: 1.1;
   color: var(--muted);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+/* 基準の2倍を超えたときは、右端を欠けた形にして「まだ先がある」と分かるようにする */
+.pt-nut-track.is-over .pt-nut-fill {
+  border-radius: 99px 0 0 99px;
 }
 /* 下限・上限の位置（灰色の縦線） */
 .pt-nut-mark {

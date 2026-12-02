@@ -4,7 +4,7 @@ import { extractionToReport, isValidDate } from '../ai/convert';
 import { formatUsd } from '../ai/pricing';
 import { Button, Card } from '../components/Layout';
 import { Photo } from '../components/Photo';
-import { PhotoTray, type TrayPhoto } from '../components/PhotoTray';
+import { PhotoTray, readTrayPhotos, type NewTrayPhoto, type TrayPhoto } from '../components/PhotoTray';
 import { SourceImages } from '../components/SourceImages';
 import { uid } from '../lib/binary';
 import { formatJaDate, weekdayJa } from '../lib/date';
@@ -13,7 +13,7 @@ import { JUDGEMENT_LABELS, judgeNutrient } from '../lib/nutrition';
 import { navigate } from '../lib/router';
 import { validateReport } from '../lib/validate';
 import { getByReport, storageErrorMessage, type ExtractionRec } from '../store/db';
-import { removeImages, setDraft, useImportState } from '../store/importDraft';
+import { getDraft, removeImages, setDraft, useImportState } from '../store/importDraft';
 import { saveReport, useReports } from '../store/reports';
 import { updateSettings, useSettings } from '../store/settings';
 import {
@@ -49,6 +49,12 @@ export function EditScreen({ id }: { id: string }) {
   const closed = useRef(false);
   /** 自動で横にした写真 → 元の縦の写真 */
   const [turned, setTurned] = useState<Map<string, string>>(new Map());
+  /** 取り込み画面で一緒に登録した食事写真を、解析のあとに一度だけ読み込む */
+  const ingestFood = useRef<(() => void) | null>(null);
+  const [foodProgress, setFoodProgress] = useState<string | null>(null);
+  useEffect(() => {
+    if (id === 'draft' && draft?.food?.length && !draft.foodAdded) ingestFood.current?.();
+  }, [id, draft]);
   useEffect(() => {
     closed.current = false;
     return () => {
@@ -70,7 +76,8 @@ export function EditScreen({ id }: { id: string }) {
     latestRef.current = next;
     setLocal(next);
     setDirty(true);
-    if (id === 'draft' && draft) setDraft({ ...draft, report: next }, 500);
+    const cur = getDraft();
+    if (id === 'draft' && cur) setDraft({ ...cur, report: next }, 500);
   };
 
   const issues = useMemo(() => (r ? validateReport(r) : []), [r]);
@@ -146,12 +153,24 @@ export function EditScreen({ id }: { id: string }) {
       photoError();
     }
   };
-  const addTray = async (list: (TrayPhoto & { meal: MealType | null })[]) => {
+  const addTray = async (list: NewTrayPhoto[]) => {
     if (list.length === 0) return;
     const done: typeof list = [];
     for (const p of list) done.push({ ...p, src: await orient(p.src, p.meal).catch(() => p.src) });
     setTray((t) => [...t, ...done.map(({ base, src, note }) => ({ base, src, note }))]);
     mapMeals((m) => ({ ...m, photos: [...m.photos, ...done.filter((p) => p.meal === m.type).map((p) => p.src)] }));
+  };
+  ingestFood.current = () => {
+    const d = getDraft();
+    if (!d?.food?.length || d.foodAdded) return;
+    setDraft({ ...d, foodAdded: true });
+    const files = images.filter((im) => d.food!.includes(im.id)).map((im) => im.file);
+    const cur = latestRef.current ?? r;
+    const known = [...tray.map((p) => p.base), ...cur.meals.flatMap((m) => m.photos)];
+    void readTrayPhotos(files, { date: cur.date, meals: allMeals(cur), boundary: settings.dayBoundaryHour, known }, setFoodProgress)
+      .then(({ fresh }) => addTray(fresh))
+      .catch(photoError)
+      .finally(() => setFoodProgress(null));
   };
   const addPhotosTo = async (type: MealType, files: File[]) => {
     try {
@@ -219,7 +238,7 @@ export function EditScreen({ id }: { id: string }) {
       );
       if (d) {
         setDraft(null);
-        removeImages(used.map((im) => im.id));
+        removeImages([...used.map((im) => im.id), ...(d.food ?? [])]);
       }
       navigate(`/report/${toSave.id}`);
     } catch (e) {
@@ -317,6 +336,7 @@ export function EditScreen({ id }: { id: string }) {
         <p className="mt-1 text-xs text-gray-500">記録日はあすけんの表示を優先しています。夜勤などで変えたい場合はここで直してください。</p>
       </Card>
 
+      {foodProgress && <Notice kind="review">一緒に登録した食事写真を読み込んでいます。{foodProgress.replace('写真を読み込んでいます', '')}</Notice>}
       <PhotoTray
         photos={tray}
         meals={meals}

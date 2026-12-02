@@ -16,6 +16,8 @@ export interface ImportImage {
   /** サムネイル表示用の URL */
   url: string;
   name: string;
+  /** shot：あすけんのスクリーンショット（解析に送る）。food：食事写真（端末の中だけで使う） */
+  kind: 'shot' | 'food';
 }
 
 export interface Draft {
@@ -31,6 +33,10 @@ export interface Draft {
   usage: UsageRecord[];
   cached: boolean;
   demo: boolean;
+  /** 一緒に登録した食事写真（取り込み中の画像の id） */
+  food?: string[];
+  /** 食事写真を確認画面に読み込んだ */
+  foodAdded?: boolean;
 }
 
 interface State {
@@ -85,7 +91,7 @@ export async function loadImportState() {
 
 function fromRec(r: PendingRec): ImportImage {
   const file = new File([r.data], r.name, { type: r.type });
-  return { id: r.id, hash: r.hash, name: r.name, file, url: URL.createObjectURL(file) };
+  return { id: r.id, hash: r.hash, name: r.name, file, url: URL.createObjectURL(file), kind: r.kind === 'food' ? 'food' : 'shot' };
 }
 
 export async function addImages(recs: PendingRec[]) {
@@ -115,6 +121,9 @@ export function moveImage(id: string, delta: number) {
 export function clearImages() {
   removeImages(state.images.map((i) => i.id));
 }
+
+/** 今の下書き（非同期の処理の途中でも最新を使うため） */
+export const getDraft = () => state.draft;
 
 let draftTimer: ReturnType<typeof setTimeout> | undefined;
 /** 下書きを差し替える。入力のたびに書き込まないよう、端末への保存は少し待ってまとめる */

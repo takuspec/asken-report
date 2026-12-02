@@ -13,6 +13,35 @@ export interface TrayPhoto {
   note: string;
 }
 
+export type NewTrayPhoto = TrayPhoto & { meal: MealType | null };
+
+/**
+ * 写真を読み込み、撮影時刻から食事に仮に振り分ける。すでにある写真（known）は除き、撮影順に並べる。
+ * iPhone のメモリを使いすぎないよう、1枚ずつ処理する。
+ */
+export async function readTrayPhotos(
+  files: File[],
+  ctx: { date: string; meals: Meal[]; boundary: number; known: string[] },
+  onProgress?: (text: string) => void,
+): Promise<{ fresh: NewTrayPhoto[]; dup: number; failed: number }> {
+  const list: (NewTrayPhoto & { takenAt: string | null })[] = [];
+  let failed = 0;
+  for (const [i, f] of files.entries()) {
+    onProgress?.(`写真を読み込んでいます（${i + 1} / ${files.length}）`);
+    try {
+      const { takenAt } = readPhotoInfo(await f.arrayBuffer());
+      const src = await resizeImage(f);
+      list.push({ base: src, src, takenAt, ...assignPhoto(takenAt, ctx.date, ctx.meals, ctx.boundary) });
+    } catch {
+      failed++;
+    }
+  }
+  const known = new Set(ctx.known);
+  const fresh = list.filter((p) => !known.has(p.base) && known.add(p.base));
+  fresh.sort((a, b) => (a.takenAt ?? '9').localeCompare(b.takenAt ?? '9'));
+  return { fresh: fresh.map(({ base, src, note, meal }) => ({ base, src, note, meal })), dup: list.length - fresh.length, failed };
+}
+
 /** 食事写真をまとめて選び、撮影時刻から食事に仮に振り分ける。処理は端末の中だけで行う */
 export function PhotoTray({
   photos,
@@ -29,7 +58,7 @@ export function PhotoTray({
   meals: Meal[];
   date: string;
   boundary: number;
-  onAdd: (list: (TrayPhoto & { meal: MealType | null })[]) => Promise<void>;
+  onAdd: (list: NewTrayPhoto[]) => Promise<void>;
   onPlace: (src: string, meal: MealType | null) => void;
   onRemove: (src: string) => void;
   onRotate: (src: string) => void;
@@ -40,29 +69,11 @@ export function PhotoTray({
   const [message, setMessage] = useState<string | null>(null);
 
   const pick = async (files: File[]) => {
-    const list: (TrayPhoto & { meal: MealType | null; takenAt: string | null })[] = [];
-    let failed = 0;
-    // iPhone のメモリを使いすぎないよう、1枚ずつ処理する
-    for (const [i, f] of files.entries()) {
-      setProgress(`写真を読み込んでいます（${i + 1} / ${files.length}）`);
-      try {
-        const { takenAt } = readPhotoInfo(await f.arrayBuffer());
-        const src = await resizeImage(f);
-        list.push({ base: src, src, takenAt, ...assignPhoto(takenAt, date, meals, boundary) });
-      } catch {
-        failed++;
-      }
-    }
-    const known = new Set([...photos.map((p) => p.base), ...meals.flatMap((m) => m.photos)]);
-    const fresh = list.filter((p) => !known.has(p.base) && known.add(p.base));
-    fresh.sort((a, b) => (a.takenAt ?? '9').localeCompare(b.takenAt ?? '9'));
-    await onAdd(fresh.map(({ base, src, note, meal }) => ({ base, src, note, meal })));
+    const known = [...photos.map((p) => p.base), ...meals.flatMap((m) => m.photos)];
+    const { fresh, dup, failed } = await readTrayPhotos(files, { date, meals, boundary, known }, setProgress);
+    await onAdd(fresh);
     setProgress(null);
-    setMessage(
-      [list.length > fresh.length && `同じ写真${list.length - fresh.length}枚は追加しませんでした。`, failed > 0 && `読み込めない写真が${failed}枚ありました。`]
-        .filter(Boolean)
-        .join(' ') || null,
-    );
+    setMessage([dup > 0 && `同じ写真${dup}枚は追加しませんでした。`, failed > 0 && `読み込めない写真が${failed}枚ありました。`].filter(Boolean).join(' ') || null);
   };
 
   const placeOf = (src: string) => meals.find((m) => m.photos.includes(src))?.type ?? null;
