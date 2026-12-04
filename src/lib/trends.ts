@@ -27,8 +27,6 @@ export const trendReports = (reports: DailyReport[]) =>
 export function trendItems(reports: DailyReport[]): TrendItem[] {
   const base: TrendItem[] = [
     { id: 'weight', label: '体重', unit: 'kg', group: 'からだ', kind: 'line', digits: 1, minSpan: 1, get: (r) => r.summary.weightKg },
-    { id: 'fat', label: '体脂肪率', unit: '%', group: 'からだ', kind: 'line', digits: 1, minSpan: 1, get: (r) => r.summary.bodyFatPct },
-    { id: 'health', label: '健康度', unit: '点', group: 'からだ', kind: 'line', digits: 0, minSpan: 20, get: (r) => r.summary.healthScore },
     {
       id: 'intake', label: '摂取カロリー', unit: 'kcal', group: '食事', kind: 'bar', digits: 0, get: (r) => r.summary.intakeKcal,
       target: { label: '目標', get: (r) => r.summary.targetKcal },

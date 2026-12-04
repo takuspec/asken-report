@@ -5,7 +5,7 @@ import type { MealType } from '../types/report';
  * 横向き・縦向きで別々のレイアウトを使う。
  */
 
-export type StatKind = 'health' | 'weight' | 'steps' | 'burned';
+export type StatKind = 'weight' | 'steps' | 'burned';
 
 export type PartId =
   | 'kcal'
@@ -53,7 +53,6 @@ export interface Layout {
 
 export const PART_LABELS: Record<PartId, string> = {
   kcal: '摂取カロリー / 目標',
-  'stat:health': '健康度',
   'stat:weight': '体重',
   'stat:steps': '歩数',
   'stat:burned': '消費カロリー',
@@ -68,7 +67,6 @@ export const PART_LABELS: Record<PartId, string> = {
 
 export const PART_ORDER: PartId[] = [
   'kcal',
-  'stat:health',
   'stat:weight',
   'stat:steps',
   'stat:burned',
@@ -105,13 +103,12 @@ function mealGrid(x: number, y: number, w: number, h: number): PartBox[] {
   }));
 }
 
-/** 上段：カロリー・PFC・体重・歩数・消費（健康度は非表示） */
+/** 上段：カロリー・PFC・体重・歩数・消費 */
 function topRow(h: number, kcalW: number, pfcW: number): PartBox[] {
   const rest = (100 - kcalW - pfcW) / 3;
   return [
     { id: 'kcal', x: 0, y: 0, w: kcalW, h, visible: true },
     { id: 'pfc', x: kcalW, y: 0, w: pfcW, h, visible: true },
-    { id: 'stat:health', x: 0, y: 0, w: 15, h, visible: false },
     ...(['weight', 'steps', 'burned'] as StatKind[]).map(
       (s, i): PartBox => ({ id: `stat:${s}`, x: kcalW + pfcW + i * rest, y: 0, w: rest, h, visible: true }),
     ),

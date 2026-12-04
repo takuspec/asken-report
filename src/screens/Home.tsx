@@ -103,7 +103,7 @@ export function Home() {
                     <div className="min-w-0">
                       <div className="font-bold">{formatJaDate(r.date)}</div>
                       <div className="text-xs text-gray-500">
-                        {fmt(r.summary.intakeKcal)} kcal ・ 健康度 {fmt(r.summary.healthScore)}点
+                        {fmt(r.summary.intakeKcal)} kcal
                         {r.meta.source === 'sample' && ' ・ サンプル'}
                       </div>
                     </div>

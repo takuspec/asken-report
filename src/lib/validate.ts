@@ -41,7 +41,6 @@ export function validateReport(r: DailyReport): ValidationIssue[] {
   const missing: string[] = [];
   if (r.summary.intakeKcal == null) missing.push('摂取カロリー');
   if (r.summary.targetKcal == null) missing.push('目標カロリー');
-  if (r.summary.healthScore == null) missing.push('健康度');
   if (r.summary.weightKg == null) missing.push('体重');
   if (r.summary.steps == null) missing.push('歩数');
   if (missing.length) issues.push({ level: 'info', message: `未取得の項目：${missing.join('・')}` });

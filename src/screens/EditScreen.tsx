@@ -324,12 +324,10 @@ export function EditScreen({ id }: { id: string }) {
               {r.date && <span className="text-sm text-gray-500">（{weekdayJa(r.date)}）</span>}
             </div>
           </Field>
-          <NumField label="健康度（点）" value={r.summary.healthScore} onChange={(v) => up({ summary: { ...r.summary, healthScore: v } })} />
           <NumField label="摂取カロリー（kcal）" value={r.summary.intakeKcal} onChange={(v) => up({ summary: { ...r.summary, intakeKcal: v } })} />
           <NumField label="目標カロリー（kcal）" value={r.summary.targetKcal} onChange={(v) => up({ summary: { ...r.summary, targetKcal: v } })} />
           <NumField label="消費カロリー（kcal）" value={r.summary.burnedKcal} onChange={(v) => up({ summary: { ...r.summary, burnedKcal: v } })} />
           <NumField label="体重（kg）" value={r.summary.weightKg} step="0.1" onChange={(v) => up({ summary: { ...r.summary, weightKg: v } })} />
-          <NumField label="体脂肪率（%）" value={r.summary.bodyFatPct} step="0.1" onChange={(v) => up({ summary: { ...r.summary, bodyFatPct: v } })} />
           <NumField label="歩数" value={r.summary.steps} onChange={(v) => up({ summary: { ...r.summary, steps: v } })} />
         </div>
         {missingKeys > 0 && <p className="mt-2 text-xs text-amber-700">黄色の枠は画像から取得できなかった項目です（空欄のままでも保存できます）。</p>}

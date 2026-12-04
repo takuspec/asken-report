@@ -128,7 +128,6 @@ export function History() {
                   <th className="py-1">記録日</th>
                   <th className="text-right">摂取</th>
                   <th className="text-right">目標</th>
-                  <th className="text-right">健康度</th>
                   <th className="text-right">体重</th>
                 </tr>
               </thead>
@@ -155,7 +154,6 @@ export function History() {
                     </td>
                     <td className="text-right tabular-nums">{fmt(r.summary.intakeKcal)}</td>
                     <td className="text-right tabular-nums">{fmt(r.summary.targetKcal)}</td>
-                    <td className="text-right tabular-nums">{fmt(r.summary.healthScore)}</td>
                     <td className="text-right tabular-nums">{fmt(r.summary.weightKg, 1)}</td>
                   </tr>
                 ))}

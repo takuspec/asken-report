@@ -26,7 +26,8 @@ export interface AnalyzeOutcome {
 
 /* ---------- 同じ画像の組み合わせの解析結果を残しておく（再解析を防ぐ） ---------- */
 
-const CACHE_KEY = 'asken-report:analysis-cache';
+/** 読み取り方を変えたら番号を上げ、前の読み取り結果を使わないようにする */
+const CACHE_KEY = 'asken-report:analysis-cache:v2';
 const CACHE_MAX = 30;
 type CacheEntry = { key: string; at: string; extraction: AiExtraction; warnings: string[] };
 

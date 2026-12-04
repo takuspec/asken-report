@@ -39,13 +39,7 @@ export function KcalPart({ report }: { report: DailyReport }) {
 }
 
 const STAT_DEF: Record<StatKind, { label: string; unit: string; value: (r: DailyReport) => string; sub?: (r: DailyReport) => string | undefined }> = {
-  health: { label: '健康度', unit: '点', value: (r) => fmt(r.summary.healthScore) },
-  weight: {
-    label: '体重',
-    unit: 'kg',
-    value: (r) => fmt(r.summary.weightKg, 1),
-    sub: (r) => (r.summary.bodyFatPct != null ? `体脂肪 ${fmt(r.summary.bodyFatPct, 1)}%` : undefined),
-  },
+  weight: { label: '体重', unit: 'kg', value: (r) => fmt(r.summary.weightKg, 1) },
   steps: { label: '歩数', unit: '歩', value: (r) => fmt(r.summary.steps) },
   burned: { label: '消費', unit: 'kcal', value: (r) => fmt(r.summary.burnedKcal) },
 };

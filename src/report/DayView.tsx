@@ -8,7 +8,6 @@ export function DayView({ report, handlers = {} }: { report: DailyReport; handle
     <div className="grid gap-2.5 p-2.5">
       <KcalPart report={report} />
       <div className="grid grid-cols-2 gap-2.5">
-        <StatPart report={report} kind="health" />
         <StatPart report={report} kind="weight" />
         <StatPart report={report} kind="steps" />
         <StatPart report={report} kind="burned" />
