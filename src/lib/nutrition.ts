@@ -49,10 +49,11 @@ export interface PfcBalance {
 
 /** たんぱく質・脂質・炭水化物（g）からエネルギー比を計算する */
 export function pfcBalance(nutrients: Nutrient[]): PfcBalance {
-  const g = (key: string) => nutrients.find((n) => n.key === key)?.amount ?? null;
-  const p = g('protein');
-  const f = g('fat');
-  const c = g('carbohydrate');
+  // 手で追加した栄養素（番号が決まっていないもの）は名前で探す
+  const g = (key: string, name: string) => (nutrients.find((n) => n.key === key) ?? nutrients.find((n) => n.name.trim() === name))?.amount ?? null;
+  const p = g('protein', 'たんぱく質');
+  const f = g('fat', '脂質');
+  const c = g('carbohydrate', '炭水化物');
   if (p == null || f == null || c == null) return { p: null, f: null, c: null, totalKcal: null };
   const pk = p * 4;
   const fk = f * 9;

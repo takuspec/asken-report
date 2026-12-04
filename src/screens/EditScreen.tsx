@@ -4,6 +4,7 @@ import { extractionToReport, isValidDate } from '../ai/convert';
 import { formatUsd } from '../ai/pricing';
 import { Button, Card } from '../components/Layout';
 import { Photo } from '../components/Photo';
+import { PfcPart } from '../report/parts';
 import { PhotoTray, readTrayPhotos, type NewTrayPhoto, type TrayPhoto } from '../components/PhotoTray';
 import { SourceImages } from '../components/SourceImages';
 import { uid } from '../lib/binary';
@@ -557,6 +558,11 @@ function NutrientEditor({ nutrients, onChange }: { nutrients: Nutrient[]; onChan
   const set = (key: string, patch: Partial<Nutrient>) => onChange(nutrients.map((n) => (n.key === key ? { ...n, ...patch } : n)));
   return (
     <Card title="栄養素">
+      {/* たんぱく質・脂質・炭水化物の量から計算する。入力に合わせてその場で変わる */}
+      <div className="mb-3 grid max-w-xl gap-1">
+        <PfcPart nutrients={nutrients} />
+        <p className="text-xs text-gray-500">下の表のたんぱく質・脂質・炭水化物の摂取量から計算しています。3つとも入っていると表示されます。</p>
+      </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[52rem] text-sm">
           <thead className="text-left text-xs text-gray-500">
