@@ -26,6 +26,15 @@ button:disabled {
 .safe-top {
   padding-top: env(safe-area-inset-top);
 }
+/*
+ * ホーム画面から開いた iPad の横画面では、時刻の帯の下まで iPad がぼかしを重ねるため、
+ * 日付の段がぼやける。その分だけ下にずらし、ぼかしにかからないようにする。
+ */
+@media (display-mode: standalone) and (orientation: landscape) and (min-width: 700px) {
+  .safe-top {
+    padding-top: calc(env(safe-area-inset-top) + 20px);
+  }
+}
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
 }
