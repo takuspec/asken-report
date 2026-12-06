@@ -7,6 +7,7 @@ import { Settings } from './screens/Settings';
 import { LayoutEditor } from './screens/LayoutEditor';
 import { ImportScreen } from './screens/ImportScreen';
 import { EditScreen } from './screens/EditScreen';
+import { MealTimeEditor } from './screens/MealTimeEditor';
 import { PhotoList } from './screens/PhotoList';
 import { Trends } from './screens/Trends';
 import { UpdateToast } from './components/UpdateToast';
@@ -51,6 +52,7 @@ function Screen() {
   let page;
   if (path.startsWith('/import')) page = <ImportScreen fallbackDate={new URLSearchParams(path.split('?')[1] ?? '').get('date')} />;
   else if (edit) page = <EditScreen key={edit[1]} id={decodeURIComponent(edit[1])} />;
+  else if (path.startsWith('/mealtimes')) page = <MealTimeEditor month={new URLSearchParams(path.split('?')[1] ?? '').get('month')} />;
   else if (path === '/history') page = <History />;
   else if (path === '/settings') page = <Settings />;
   else page = <Home />;

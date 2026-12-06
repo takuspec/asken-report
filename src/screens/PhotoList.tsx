@@ -135,7 +135,14 @@ export function PhotoList() {
 
       {view === 'time' ? (
         timeCount === 0 ? (
-          <p className="p-8 text-center text-gray-500">この月は食事の時刻が入っていません。（レポートの「編集」→「内容を修正」で時刻を入れられます）</p>
+          <div className="grid justify-items-center gap-3 p-8 text-center">
+            <p className="text-gray-500">この月は食事の時刻が入っていません。</p>
+            {current && (
+              <button onClick={() => navigate(`/mealtimes?month=${current}`)} className="rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-bold text-white">
+                時刻をまとめて入力
+              </button>
+            )}
+          </div>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col gap-2 p-3 sm:p-4">
             {/* 食事ごとの、いちばん早い・遅い時刻と、その幅 */}
@@ -158,6 +165,11 @@ export function PhotoList() {
                 );
               })}
             </ul>
+            <div className="flex justify-end">
+              <button onClick={() => navigate(`/mealtimes?month=${current}`)} className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700">
+                時刻をまとめて入力
+              </button>
+            </div>
             <p className="min-h-5 text-sm text-gray-700">
               {activeDay != null && times
                 ? `${Number(times.days[activeDay].slice(5, 7))}/${Number(times.days[activeDay].slice(8))}（${weekdayJa(times.days[activeDay])}）　` +
