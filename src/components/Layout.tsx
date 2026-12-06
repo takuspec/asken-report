@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { navigate } from '../lib/router';
 
 const NAV = [
@@ -8,6 +8,58 @@ const NAV = [
   { path: '/photos', label: '食事' },
   { path: '/settings', label: '設定' },
 ];
+
+/**
+ * 右端の「メニュー」ボタン。押すとホーム・履歴などの一覧が開く。
+ * 推移・食事のように画面を広く使う画面で、上にメニューの段を足さずにほかの項目へ移れるようにする。
+ */
+export function NavMenu({ path }: { path: string }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+  const active = (p: string) => (p === '/' ? path === '/' : path.startsWith(p));
+  return (
+    <div ref={box} className="relative">
+      <button
+        aria-label="メニュー"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="grid size-9 place-items-center rounded-lg border border-gray-300 text-lg text-gray-700"
+      >
+        ☰
+      </button>
+      {open && (
+        <nav className="absolute right-0 top-full z-30 mt-1 grid min-w-[9rem] rounded-xl border border-gray-200 bg-white p-1 shadow-lg">
+          {NAV.map((n) => (
+            <button
+              key={n.path}
+              aria-current={active(n.path) ? 'page' : undefined}
+              onClick={() => {
+                setOpen(false);
+                if (!active(n.path)) navigate(n.path);
+              }}
+              className={`rounded-lg px-3 py-2 text-left text-sm ${active(n.path) ? 'bg-brand-50 font-bold text-brand-700' : 'text-gray-700 hover:bg-gray-100'}`}
+            >
+              {n.label}
+            </button>
+          ))}
+        </nav>
+      )}
+    </div>
+  );
+}
 
 /** 上のメニュー。どの画面からでも、ほかの項目へそのまま移れる */
 export function AppHeader({ path, sticky = true }: { path: string; sticky?: boolean }) {

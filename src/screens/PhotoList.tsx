@@ -1,4 +1,4 @@
-import { AppHeader } from '../components/Layout';
+import { NavMenu } from '../components/Layout';
 import { isSkippedMeal } from '../lib/meal';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { MEAL_COLORS, MealTimeChart } from '../components/MealTimeChart';
@@ -82,9 +82,7 @@ export function PhotoList() {
 
   return (
     <div className={`bg-gray-100 ${view === 'time' ? 'flex h-dvh flex-col' : 'min-h-dvh'}`}>
-      <div className="sticky top-0 z-20 shrink-0">
-        <AppHeader path="/photos" sticky={false} />
-      <header className="border-b border-gray-200 bg-white">
+      <header className="safe-top sticky top-0 z-20 shrink-0 border-b border-gray-200 bg-white">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2">
           <h1 className="text-lg font-bold">{view === 'photo' ? '食事写真' : '食事の時刻'}</h1>
           <div className="flex rounded-lg border border-gray-300 p-0.5" role="group" aria-label="見かた">
@@ -136,9 +134,9 @@ export function PhotoList() {
               </button>
             ))}
           </div>
+          <NavMenu path="/photos" />
         </div>
       </header>
-      </div>
 
       {view === 'time' ? (
         timeCount === 0 ? (

@@ -1,4 +1,4 @@
-import { AppHeader } from '../components/Layout';
+import { NavMenu } from '../components/Layout';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { formatValue, slotLabel, TrendChart } from '../components/TrendChart';
 import { formatJaDate } from '../lib/date';
@@ -83,8 +83,7 @@ export function Trends() {
 
   return (
     <div className="flex h-dvh flex-col bg-gray-100">
-      <AppHeader path="/trends" sticky={false} />
-      <header className="shrink-0 border-b border-gray-200 bg-white">
+      <header className="safe-top shrink-0 border-b border-gray-200 bg-white">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2">
           <h1 className="mr-auto text-lg font-bold">推移</h1>
           <div className="order-last flex w-full rounded-lg border border-gray-300 p-0.5 sm:order-none sm:w-auto" role="group" aria-label="期間">
@@ -108,6 +107,7 @@ export function Trends() {
           <button onClick={() => setPicking(true)} className="rounded-lg bg-brand-500 px-3 py-1.5 text-sm font-bold text-white">
             項目（{chosen.length}）
           </button>
+          <NavMenu path="/trends" />
         </div>
       </header>
 
