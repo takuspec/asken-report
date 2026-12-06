@@ -1,4 +1,5 @@
 import type { DailyReport, MealType } from '../types/report';
+import { isSkippedMeal } from './meal';
 
 /** 時刻 "HH:MM" を時間（小数）にする */
 const hours = (t: string) => Number(t.slice(0, 2)) + Number(t.slice(3, 5)) / 60;
@@ -13,7 +14,8 @@ export function mealTimeValues(r: DailyReport, boundary: number): Partial<Record
   const out: Partial<Record<MealType, number>> = {};
   let prev: number | null = null;
   for (const type of ['breakfast', 'lunch', 'dinner'] as const) {
-    const t = r.meals.find((m) => m.type === type)?.time;
+    const meal = r.meals.find((m) => m.type === type);
+    const t = meal && !isSkippedMeal(meal) ? meal.time : null;
     if (!t) continue;
     let v = hours(t);
     if (v < late) v += 24;
@@ -21,7 +23,8 @@ export function mealTimeValues(r: DailyReport, boundary: number): Partial<Record
     out[type] = v;
     prev = v;
   }
-  const snack = r.meals.find((m) => m.type === 'snack')?.time;
+  const sm = r.meals.find((m) => m.type === 'snack');
+  const snack = sm && !isSkippedMeal(sm) ? sm.time : null;
   if (snack) {
     const v = hours(snack);
     out.snack = v < late ? v + 24 : v;

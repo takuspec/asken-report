@@ -1,3 +1,4 @@
+import { isSkippedMeal } from '../lib/meal';
 import { useMemo, useState } from 'react';
 import { Button, Card } from '../components/Layout';
 import { weekdayJa } from '../lib/date';
@@ -117,28 +118,42 @@ export function MealTimeEditor({ month: initial }: { month: string | null }) {
                 {MEAL_ORDER.map((t) => {
                   const v = value(r, t);
                   const dirty = edits[r.id]?.[t] != null && edits[r.id]?.[t] !== timeOf(r, t);
-                  // 食品の記録が無い食事は薄くする（食べていない日でも、入れれば保存する）
-                  const empty = (r.meals.find((m) => m.type === t)?.items.length ?? 0) === 0;
+                  const meal = r.meals.find((m) => m.type === t);
+                  // 食べていない食事には時刻を入れない
+                  if (!meal || isSkippedMeal(meal))
+                    return (
+                      <div key={t} className="flex min-w-0 items-center gap-1">
+                        <span className="w-7 shrink-0 text-xs text-gray-500 sm:hidden">{MEAL_LABELS[t]}</span>
+                        <span className="w-full rounded-lg border border-dashed border-gray-200 px-1 py-1.5 text-center text-xs text-gray-400">食べていない</span>
+                      </div>
+                    );
                   return (
-                    <label key={t} className="flex min-w-0 items-center gap-1">
+                    <div key={t} className="flex min-w-0 items-center gap-1">
                       <span className="w-7 shrink-0 text-xs text-gray-500 sm:hidden">{MEAL_LABELS[t]}</span>
                       <input
                         type="time"
                         aria-label={`${r.date} ${MEAL_LABELS[t]}の時刻`}
                         value={v}
                         onChange={(e) => set(r.id, t, e.target.value)}
-                        className={`w-full min-w-0 rounded-lg border px-1 py-1.5 text-base tabular-nums ${
-                          dirty ? 'border-brand-500 bg-brand-50' : empty && !v ? 'border-gray-200 bg-gray-50 text-gray-400' : 'border-gray-300 bg-white'
-                        }`}
+                        className={`w-full min-w-0 rounded-lg border px-1 py-1.5 text-base tabular-nums ${dirty ? 'border-brand-500 bg-brand-50' : 'border-gray-300 bg-white'}`}
                       />
-                    </label>
+                      {/* iPhone の時刻の入力は空にできないので、消すボタンを付ける */}
+                      <button
+                        aria-label={`${r.date} ${MEAL_LABELS[t]}の時刻を消す`}
+                        disabled={!v}
+                        onClick={() => set(r.id, t, '')}
+                        className="grid size-7 shrink-0 place-items-center rounded-full text-gray-400 hover:bg-gray-100 disabled:invisible"
+                      >
+                        ×
+                      </button>
+                    </div>
                   );
                 })}
               </div>
             ))}
           </div>
         )}
-        <p className="mt-3 text-xs text-gray-500">直した欄は緑になります。消すと時刻なしになります。食品・写真など、時刻のほかは変わりません。夜勤で日付をまたいだ時刻（0:42 など）はそのまま入れてください。</p>
+        <p className="mt-3 text-xs text-gray-500">直した欄は緑になります。× で時刻を消せます。食品も写真も無い食事は「食べていない」として、時刻は入れられません。食品・写真など、時刻のほかは変わりません。夜勤で日付をまたいだ時刻（0:42 など）はそのまま入れてください。</p>
       </Card>
     </div>
   );

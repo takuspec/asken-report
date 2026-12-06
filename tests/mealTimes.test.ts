@@ -3,7 +3,7 @@ import { clockLabel, mealTimeValues, spreadOf } from '../src/lib/mealTimes';
 import type { DailyReport, MealType } from '../src/types/report';
 
 const day = (times: Partial<Record<MealType, string>>) =>
-  ({ meals: (['breakfast', 'lunch', 'dinner', 'snack'] as const).map((type) => ({ type, time: times[type] ?? null, totalKcal: null, items: [], photos: [] })) }) as unknown as DailyReport;
+  ({ meals: (['breakfast', 'lunch', 'dinner', 'snack'] as const).map((type) => ({ type, time: times[type] ?? null, totalKcal: 100, items: [], photos: [] })) }) as unknown as DailyReport;
 
 describe('食事の時刻のグラフ', () => {
   it('ふつうの日はそのままの時刻', () => {

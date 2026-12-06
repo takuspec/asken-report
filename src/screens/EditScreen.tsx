@@ -1,3 +1,5 @@
+import { clearSkippedTimes } from '../lib/repair';
+import { isSkippedMeal } from '../lib/meal';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { compress } from '../ai/images';
 import { extractionToReport, isValidDate } from '../ai/convert';
@@ -194,16 +196,17 @@ export function EditScreen({ id }: { id: string }) {
     const unplaced = tray.filter((p) => !meals.some((m) => m.photos.includes(p.src))).length;
     if (unplaced > 0 && !confirm(`食事を選んでいない写真が${unplaced}枚あります。この写真は保存されません。このまま保存しますか？`)) return;
     const sameDay = reports.find((x) => x.date === r.date && x.id !== r.id);
-    let toSave = r;
+    // 食べていない食事（食品も写真も無い）の時刻は残さない
+    let toSave = clearSkippedTimes(r) ?? r;
     if (sameDay) {
       if (!confirm(`${formatJaDate(r.date)}のレポートは既にあります。この内容で置き換えますか？（食事写真と、空欄にした睡眠・体調・メモは残します）`)) return;
       // 同じ日付のレポートを更新する（id を引き継ぐ）。
       // 新しい内容に無い食事写真・睡眠・体調・メモは、既存のレポートのものを残す
       const keep = <T,>(a: T | null, b: T | null) => (a == null || a === '' ? b : a);
       toSave = {
-        ...r,
+        ...toSave,
         id: sameDay.id,
-        meals: r.meals.map((m) => {
+        meals: toSave.meals.map((m) => {
           const old = sameDay.meals.find((x) => x.type === m.type);
           return old ? { ...m, photos: [...new Set([...old.photos, ...m.photos])] } : m;
         }),
@@ -439,7 +442,21 @@ function MealEditor({
     <Card title={MEAL_LABELS[meal.type]}>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Field label="時刻">
-          <input type="time" value={meal.time ?? ''} onChange={(e) => onChange((m) => ({ ...m, time: e.target.value || null }))} className={inputCls(false)} />
+          {isSkippedMeal(meal) ? (
+            <span className="block rounded-lg border border-dashed border-gray-200 px-2 py-2 text-sm text-gray-400">食べていない（食品か写真を入れると時刻を入れられます）</span>
+          ) : (
+            <div className="flex items-center gap-1">
+              <input type="time" value={meal.time ?? ''} onChange={(e) => onChange((m) => ({ ...m, time: e.target.value || null }))} className={inputCls(false)} />
+              <button
+                aria-label="時刻を消す"
+                disabled={!meal.time}
+                onClick={() => onChange((m) => ({ ...m, time: null }))}
+                className="grid size-8 shrink-0 place-items-center rounded-full text-gray-400 hover:bg-gray-100 disabled:invisible"
+              >
+                ×
+              </button>
+            </div>
+          )}
         </Field>
         <NumField label="食事全体（kcal）" value={meal.totalKcal} onChange={(v) => onChange((m) => ({ ...m, totalKcal: v }))} missingOk={meal.items.length === 0} />
         <div className="col-span-2 self-end text-sm text-gray-500">

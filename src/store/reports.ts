@@ -1,4 +1,4 @@
-import { repairRangeNotes } from '../lib/repair';
+import { repairReport } from '../lib/repair';
 import { useSyncExternalStore } from 'react';
 import { sampleReports } from '../data/sample';
 import { fromBase64, uid } from '../lib/binary';
@@ -40,8 +40,8 @@ export async function loadReports() {
   try {
     const reports = byDateDesc(await getAll('reports'));
     set({ reports, ready: true, error: null });
-    // 以前の版で読み取れなかった基準値を直して保存し直す
-    for (const r of reports) if (repairRangeNotes(r)) void updateReport(r.id, (x) => repairRangeNotes(x) ?? x).catch(console.error);
+    // 以前の版で読み取れなかった基準値や、食べていない食事に入った時刻を直して保存し直す
+    for (const r of reports) if (repairReport(r)) void updateReport(r.id, (x) => repairReport(x) ?? x).catch(console.error);
   } catch (e) {
     console.error(e);
     set({ ready: true, error: '端末内の保存領域を開けませんでした。プライベートブラウズでは使えないことがあります。' });

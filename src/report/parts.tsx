@@ -1,3 +1,4 @@
+import { isSkippedMeal } from '../lib/meal';
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { MEAL_LABELS, type DailyReport, type Meal, type MealType, type Nutrient } from '../types/report';
 import type { MealOptions, StatKind } from '../layout/types';
@@ -84,7 +85,7 @@ export function MealPart({
 }) {
   const hasPhoto = meal.photos.length > 0;
   /** 食品も写真もカロリーも無い食事は「食べていない」とみなす */
-  const skipped = meal.items.length === 0 && !hasPhoto && !meal.totalKcal;
+  const skipped = isSkippedMeal(meal);
   // 間食は縦の写真が多いので、2枚まで並べて見せる
   const shown = meal.photos.slice(0, meal.type === 'snack' ? 2 : 1);
   const rest = meal.photos.length - shown.length;
@@ -111,7 +112,7 @@ export function MealPart({
     >
       <header className="pt-meal-head">
         <span className="pt-meal-type">{MEAL_LABELS[meal.type]}</span>
-        <span className="pt-meal-time">{meal.time ?? ''}</span>
+        <span className="pt-meal-time">{skipped ? '' : (meal.time ?? '')}</span>
         <span className="pt-meal-kcal">
           <b>{skipped ? 0 : fmt(meal.totalKcal)}</b> kcal
         </span>

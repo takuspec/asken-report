@@ -1,5 +1,6 @@
 import { parseRange } from '../ai/wire';
 import type { DailyReport } from '../types/report';
+import { isSkippedMeal } from './meal';
 
 const NOTE = /^(.+)の基準値「(.+)」を数値として読み取れませんでした$/;
 
@@ -23,4 +24,17 @@ export function repairRangeNotes(r: DailyReport): DailyReport | null {
     return false;
   });
   return changed ? { ...r, nutrients, reviewNotes } : null;
+}
+
+/** 食べていない食事に入ってしまった時刻を消す。直すものが無ければ null */
+export function clearSkippedTimes(r: DailyReport): DailyReport | null {
+  if (!r.meals.some((m) => m.time && isSkippedMeal(m))) return null;
+  return { ...r, meals: r.meals.map((m) => (m.time && isSkippedMeal(m) ? { ...m, time: null } : m)) };
+}
+
+/** 読み込んだときに直すもの（以前の版の基準値・食べていない食事の時刻）。無ければ null */
+export function repairReport(r: DailyReport): DailyReport | null {
+  const a = repairRangeNotes(r) ?? r;
+  const b = clearSkippedTimes(a) ?? a;
+  return b === r ? null : b;
 }
