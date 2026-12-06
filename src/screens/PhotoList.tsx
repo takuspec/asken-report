@@ -1,4 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { MEAL_COLORS, MealTimeChart } from '../components/MealTimeChart';
+import { clockLabel, mealTimeValues, spreadOf } from '../lib/mealTimes';
+import { useSettings } from '../store/settings';
 import { Photo } from '../components/Photo';
 import { weekdayJa } from '../lib/date';
 import { navigate } from '../lib/router';
@@ -6,9 +9,14 @@ import { useReports } from '../store/reports';
 import { MEAL_LABELS, MEAL_ORDER, type MealType } from '../types/report';
 
 const KEY = 'asken-report:photo-list';
+const VIEW_KEY = 'asken-report:photo-list-view';
 type Filter = 'all' | MealType;
+type View = 'photo' | 'time';
 
-/** 1か月分の食事写真を、朝食・昼食・夕食・間食ごとに並べる（「こんなものを食べています」を見せる画面） */
+/**
+ * 1か月分の食事を、朝食・昼食・夕食・間食ごとに見る。
+ * 写真：「こんなものを食べています」を見せる / 時刻：食事の時刻がどれだけ動いているかを折れ線で見せる
+ */
 export function PhotoList() {
   const all = useReports();
   // 見本のレポートは入れない
@@ -16,6 +24,8 @@ export function PhotoList() {
   const months = useMemo(() => [...new Set(reports.map((r) => r.date.slice(0, 7)))].sort(), [reports]);
   const [month, setMonth] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>(() => (localStorage.getItem(KEY) as Filter | null) ?? 'all');
+  const [view, setView] = useState<View>(() => (localStorage.getItem(VIEW_KEY) === 'time' ? 'time' : 'photo'));
+  const { dayBoundaryHour } = useSettings();
   const current = month && months.includes(month) ? month : (months[months.length - 1] ?? null);
   const at = current ? months.indexOf(current) : -1;
 
@@ -31,24 +41,66 @@ export function PhotoList() {
   const shown = filter === 'all' ? sections : sections.filter((s) => s.type === filter);
   const total = sections.reduce((n, s) => n + s.photos.length, 0);
 
+  // 時刻のグラフ：その月の毎日を横に並べる
+  const times = useMemo(() => {
+    if (!current) return null;
+    const [y, m] = current.split('-').map(Number);
+    const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const days = Array.from({ length: last }, (_, i) => `${current}-${String(i + 1).padStart(2, '0')}`);
+    const byDate = new Map(reports.filter((r) => r.date.startsWith(current)).map((r) => [r.date, mealTimeValues(r, dayBoundaryHour)]));
+    return { days, series: MEAL_ORDER.map((type) => ({ type, values: days.map((d) => byDate.get(d)?.[type] ?? null) })) };
+  }, [reports, current, dayBoundaryHour]);
+  const timeSeries = times ? (filter === 'all' ? times.series : times.series.filter((s) => s.type === filter)) : [];
+  const timeCount = timeSeries.reduce((n, s) => n + s.values.filter((v) => v != null).length, 0);
+  const [activeDay, setActiveDay] = useState<number | null>(null);
+  const chartBox = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const el = chartBox.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setSize({ w: Math.floor(e.contentRect.width), h: Math.floor(e.contentRect.height) }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [view, timeCount]);
+
+  const switchView = (v: View) => {
+    setView(v);
+    localStorage.setItem(VIEW_KEY, v);
+  };
+
   const choose = (f: Filter) => {
     setFilter(f);
     localStorage.setItem(KEY, f);
   };
 
   return (
-    <div className="min-h-dvh bg-gray-100">
-      <header className="safe-top sticky top-0 z-10 border-b border-gray-200 bg-white">
+    <div className={`bg-gray-100 ${view === 'time' ? 'flex h-dvh flex-col' : 'min-h-dvh'}`}>
+      <header className="safe-top sticky top-0 z-10 shrink-0 border-b border-gray-200 bg-white">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2">
           <button onClick={() => navigate('/')} className="rounded-lg px-2 py-1.5 text-sm text-gray-600 hover:bg-gray-100">
             ‹<span className="hidden sm:inline"> ホーム</span>
           </button>
-          <h1 className="text-lg font-bold">食事写真</h1>
+          <h1 className="text-lg font-bold">{view === 'photo' ? '食事写真' : '食事の時刻'}</h1>
+          <div className="flex rounded-lg border border-gray-300 p-0.5" role="group" aria-label="見かた">
+            {(['photo', 'time'] as View[]).map((v) => (
+              <button
+                key={v}
+                aria-pressed={view === v}
+                onClick={() => switchView(v)}
+                className={`whitespace-nowrap rounded-md px-2.5 py-1 text-sm ${view === v ? 'bg-brand-500 font-bold text-white' : 'text-gray-600'}`}
+              >
+                {v === 'photo' ? '写真' : '時刻'}
+              </button>
+            ))}
+          </div>
           <div className="mx-auto flex items-center">
             <button
               aria-label="前の月"
               disabled={at <= 0}
-              onClick={() => setMonth(months[at - 1])}
+              onClick={() => {
+                setMonth(months[at - 1]);
+                setActiveDay(null);
+              }}
               className="grid size-9 place-items-center rounded-full text-2xl text-brand-700 disabled:text-gray-300"
             >
               ‹
@@ -57,7 +109,10 @@ export function PhotoList() {
             <button
               aria-label="次の月"
               disabled={at < 0 || at >= months.length - 1}
-              onClick={() => setMonth(months[at + 1])}
+              onClick={() => {
+                setMonth(months[at + 1]);
+                setActiveDay(null);
+              }}
               className="grid size-9 place-items-center rounded-full text-2xl text-brand-700 disabled:text-gray-300"
             >
               ›
@@ -78,7 +133,45 @@ export function PhotoList() {
         </div>
       </header>
 
-      {total === 0 ? (
+      {view === 'time' ? (
+        timeCount === 0 ? (
+          <p className="p-8 text-center text-gray-500">この月は食事の時刻が入っていません。（レポートの「編集」→「内容を修正」で時刻を入れられます）</p>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col gap-2 p-3 sm:p-4">
+            {/* 食事ごとの、いちばん早い・遅い時刻と、その幅 */}
+            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              {timeSeries.map((s) => {
+                const sp = spreadOf(s.values.filter((v): v is number => v != null));
+                return (
+                  <li key={s.type} className="flex items-center gap-1.5">
+                    <i className="inline-block size-2.5 rounded-full" style={{ background: MEAL_COLORS[s.type] }} />
+                    <b>{MEAL_LABELS[s.type]}</b>
+                    {sp ? (
+                      <span className="text-gray-600">
+                        {clockLabel(sp.min)}〜{clockLabel(sp.max)}
+                        <span className="ml-1 font-bold text-gray-800">（幅 {Math.round(sp.span * 10) / 10}時間）</span>
+                      </span>
+                    ) : (
+                      <span className="text-gray-400">記録なし</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="min-h-5 text-sm text-gray-700">
+              {activeDay != null && times
+                ? `${Number(times.days[activeDay].slice(5, 7))}/${Number(times.days[activeDay].slice(8))}（${weekdayJa(times.days[activeDay])}）　` +
+                  timeSeries.map((s) => `${MEAL_LABELS[s.type]} ${s.values[activeDay] != null ? clockLabel(s.values[activeDay]!) : '—'}`).join('　')
+                : 'グラフを押すと、その日の時刻が出ます。'}
+            </p>
+            <div ref={chartBox} className="min-h-[220px] flex-1 rounded-2xl border border-gray-200 bg-white p-2">
+              {size.w > 0 && times && (
+                <MealTimeChart days={times.days} series={timeSeries} width={size.w - 16} height={Math.max(200, size.h - 16)} active={activeDay} onActive={setActiveDay} />
+              )}
+            </div>
+          </div>
+        )
+      ) : total === 0 ? (
         <p className="p-8 text-center text-gray-500">{current ? 'この月の食事写真はまだありません。' : 'まだ記録がありません。'}</p>
       ) : (
         <div className="grid gap-4 p-3 sm:p-4">

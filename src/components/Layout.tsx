@@ -5,7 +5,7 @@ const NAV = [
   { path: '/', label: 'ホーム' },
   { path: '/history', label: '履歴' },
   { path: '/trends', label: '推移' },
-  { path: '/photos', label: '写真' },
+  { path: '/photos', label: '食事' },
   { path: '/settings', label: '設定' },
 ];
 
