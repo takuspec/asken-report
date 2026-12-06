@@ -34,10 +34,12 @@ export function PhotoList() {
     const inMonth = reports.filter((r) => r.date.startsWith(current ?? '-'));
     // 写真と、食べていない日（記録はあるが食品も写真も無い）を日付順に並べる。記録の無い日は出さない
     return MEAL_ORDER.map((type) => {
-      const tiles = inMonth.flatMap((r): { src: string | null; key: string; reportId: string; date: string }[] => {
+      const tiles = inMonth.flatMap((r): { src: string | null; key: string; reportId: string; date: string; time: string | null }[] => {
         const meal = r.meals.find((m) => m.type === type);
-        if (!meal || isSkippedMeal(meal)) return [{ src: null, key: `${r.id}:skip`, reportId: r.id, date: r.date }];
-        return meal.photos.map((src, i) => ({ src, key: `${r.id}:${i}:${src}`, reportId: r.id, date: r.date }));
+        if (!meal || isSkippedMeal(meal)) return [{ src: null, key: `${r.id}:skip`, reportId: r.id, date: r.date, time: null }];
+        // 時刻は朝食・昼食・夕食だけ出す（間食は出さない）
+        const time = type === 'snack' || !meal.time ? null : `${Number(meal.time.slice(0, 2))}:${meal.time.slice(3, 5)}`;
+        return meal.photos.map((src, i) => ({ src, key: `${r.id}:${i}:${src}`, reportId: r.id, date: r.date, time }));
       });
       return { type, tiles, photoCount: tiles.filter((t) => t.src).length, skipCount: tiles.filter((t) => !t.src).length };
     });
@@ -219,7 +221,7 @@ export function PhotoList() {
                           </span>
                         )}
                         <span className="absolute left-1.5 top-1.5 rounded-md bg-black/60 px-1.5 py-0.5 text-xs font-bold text-white">
-                          {Number(p.date.slice(5, 7))}/{Number(p.date.slice(8))}（{weekdayJa(p.date)}）
+                          {Number(p.date.slice(5, 7))}/{Number(p.date.slice(8))}（{weekdayJa(p.date)}）{p.time && ` ${p.time}`}
                         </span>
                       </button>
                     </li>
