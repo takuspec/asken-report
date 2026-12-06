@@ -5,6 +5,7 @@ const NAV = [
   { path: '/', label: 'ホーム' },
   { path: '/history', label: '履歴' },
   { path: '/trends', label: '推移' },
+  { path: '/photos', label: '写真' },
   { path: '/settings', label: '設定' },
 ];
 
@@ -13,7 +14,7 @@ export function Layout({ path, children }: { path: string; children: ReactNode }
   return (
     <div className="min-h-dvh print:min-h-0">
       <header className="no-print safe-top sticky top-0 z-20 border-b border-gray-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-3 sm:gap-3 sm:px-4">
           <button onClick={() => navigate('/')} className="flex items-center gap-2 whitespace-nowrap font-bold text-brand-700">
             <span className="inline-block size-3.5 rounded-full bg-brand-500" />
             <span className="sm:hidden">食事レポート</span>
@@ -24,7 +25,7 @@ export function Layout({ path, children }: { path: string; children: ReactNode }
               <button
                 key={n.path}
                 onClick={() => navigate(n.path)}
-                className={`whitespace-nowrap rounded-lg px-2 py-1.5 text-sm sm:px-3 ${
+                className={`whitespace-nowrap rounded-lg px-1.5 py-1.5 text-sm sm:px-3 ${
                   active(n.path) ? 'bg-brand-50 font-bold text-brand-700' : 'text-gray-600 hover:bg-gray-100'
                 }`}
               >

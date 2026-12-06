@@ -10,7 +10,8 @@ const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
 export const slotLabel = (s: Slot) => (s.from === s.to ? md(s.from) : `${md(s.from)}〜${md(s.to)}`);
 
 export const formatValue = (v: number | null, digits: number) =>
-  v == null ? '—' : v.toLocaleString('ja-JP', { minimumFractionDigits: digits && Math.abs(v) < 100 ? digits : 0, maximumFractionDigits: Math.abs(v) < 100 ? digits : 0 });
+  // 体重 103.2kg のように 100 を超えても小数を落とさない
+  v == null ? '—' : v.toLocaleString('ja-JP', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 /** 1項目の推移。日付の選択（縦線）は全部のグラフで共通 */
 export function TrendChart({

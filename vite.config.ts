@@ -19,6 +19,8 @@ const CSP = [
 
 export default defineConfig({
   base: './',
+  // 設定画面に出す「アプリの版」（作った日時）
+  define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
   plugins: [
     {
       name: 'csp',

@@ -7,6 +7,7 @@ import { Settings } from './screens/Settings';
 import { LayoutEditor } from './screens/LayoutEditor';
 import { ImportScreen } from './screens/ImportScreen';
 import { EditScreen } from './screens/EditScreen';
+import { PhotoList } from './screens/PhotoList';
 import { Trends } from './screens/Trends';
 import { UpdateToast } from './components/UpdateToast';
 import { loadReports, useReportsState } from './store/reports';
@@ -43,6 +44,7 @@ function Screen() {
   if (path.startsWith('/layout')) return <LayoutEditor query={new URLSearchParams(path.split('?')[1] ?? '')} />;
 
   if (path === '/trends') return <Trends />;
+  if (path === '/photos') return <PhotoList />;
 
   const edit = path.match(/^\/edit\/(.+)$/);
 

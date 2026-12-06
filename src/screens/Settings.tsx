@@ -60,6 +60,7 @@ export function Settings() {
       <UsageCard />
 
       <BackupCard />
+      <p className="text-center text-xs text-gray-400">アプリの版：{new Date(__BUILD_TIME__).toLocaleString('ja-JP', { dateStyle: 'medium', timeStyle: 'short' })}</p>
     </div>
   );
 }

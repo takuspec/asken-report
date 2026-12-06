@@ -47,6 +47,8 @@ export type Orientation = 'landscape' | 'portrait';
 
 export interface Layout {
   version: 1;
+  /** 配置の改訂。2：昼食と夕食の位置を入れ替えた */
+  rev?: number;
   landscape: PartBox[];
   portrait: PartBox[];
 }
@@ -82,14 +84,14 @@ export const PART_ORDER: PartId[] = [
 
 const PHOTO_TOP: MealOptions = { photo: 'top', photoSize: 58, photoAuto: true, photoFit: 'contain', columns: 1 };
 
-/** 食事を2×2に並べる（左の列：朝食・昼食、右の列：夕食・間食） */
+/** 食事を2×2に並べる（上の段：朝食・昼食、下の段：夕食・間食） */
 function mealGrid(x: number, y: number, w: number, h: number): PartBox[] {
   const cw = w / 2;
   const ch = h / 2;
   const at: [MealType, number, number][] = [
     ['breakfast', 0, 0],
-    ['lunch', 0, 1],
-    ['dinner', 1, 0],
+    ['lunch', 1, 0],
+    ['dinner', 0, 1],
     ['snack', 1, 1],
   ];
   return at.map(([m, c, r]) => ({
@@ -135,8 +137,10 @@ function defaultPortrait(): PartBox[] {
   ];
 }
 
+const LAYOUT_REV = 2;
+
 export function defaultLayout(): Layout {
-  return { version: 1, landscape: defaultLandscape(), portrait: defaultPortrait() };
+  return { version: 1, rev: LAYOUT_REV, landscape: defaultLandscape(), portrait: defaultPortrait() };
 }
 
 export function defaultBoxes(o: Orientation): PartBox[] {
@@ -149,7 +153,16 @@ export function normalizeLayout(raw: unknown): Layout {
   if (!raw || typeof raw !== 'object') return base;
   const r = raw as Partial<Layout>;
   const fix = (o: Orientation): PartBox[] => {
-    const list = Array.isArray(r[o]) ? (r[o] as PartBox[]) : [];
+    let list = Array.isArray(r[o]) ? (r[o] as PartBox[]) : [];
+    // 以前の配置は昼食と夕食の位置を入れ替える（自分で動かした配置でも、その2つの場所を交換する）
+    if ((r.rev ?? 1) < 2) {
+      const lunch = list.find((x) => x?.id === 'meal:lunch');
+      const dinner = list.find((x) => x?.id === 'meal:dinner');
+      if (lunch && dinner) {
+        const pos = (b: PartBox) => ({ x: b.x, y: b.y, w: b.w, h: b.h });
+        list = list.map((x) => (x === lunch ? { ...x, ...pos(dinner) } : x === dinner ? { ...x, ...pos(lunch) } : x));
+      }
+    }
     return base[o].map((d) => {
       const b = list.find((x) => x && x.id === d.id);
       if (!b) return d;
@@ -166,5 +179,5 @@ export function normalizeLayout(raw: unknown): Layout {
       };
     });
   };
-  return { version: 1, landscape: fix('landscape'), portrait: fix('portrait') };
+  return { version: 1, rev: LAYOUT_REV, landscape: fix('landscape'), portrait: fix('portrait') };
 }
