@@ -1,3 +1,4 @@
+import { NavMenu } from '../components/Layout';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { DaySwiper, type DaySwiperHandle } from '../components/DaySwiper';
 import { formatJaDate, weekdayJa } from '../lib/date';
@@ -92,9 +93,6 @@ export function ReportScreen({ id }: { id: string }) {
     <div className="flex min-h-dvh flex-col bg-gray-100 md:h-dvh">
       <header className="safe-top shrink-0 border-b border-gray-200 bg-white">
         <div className="flex h-13 items-center gap-2 px-3">
-          <button onClick={() => navigate('/')} className="whitespace-nowrap rounded-lg px-2 py-2 text-sm text-gray-600 hover:bg-gray-100 sm:px-3">
-            ‹<span className="hidden sm:inline"> ホーム</span>
-          </button>
           <div className="mx-auto flex items-center sm:gap-1">
             <DayButton label="前の日" disabled={editing || live <= 0} onClick={() => swiper.current?.go(-1)}>
               ‹
@@ -133,6 +131,7 @@ export function ReportScreen({ id }: { id: string }) {
           >
             {editing ? '完了' : '編集'}
           </button>
+          <NavMenu path="/report" />
         </div>
         {editing && issues.length > 0 && (
           <ul className="grid gap-1 border-t border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">

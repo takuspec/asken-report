@@ -61,31 +61,19 @@ export function NavMenu({ path }: { path: string }) {
   );
 }
 
-/** 上のメニュー。どの画面からでも、ほかの項目へそのまま移れる */
+/** 上の段。左にアプリ名、右にメニュー（どの画面も同じ位置） */
 export function AppHeader({ path, sticky = true }: { path: string; sticky?: boolean }) {
-  const active = (p: string) => (p === '/' ? path === '/' : path.startsWith(p));
   return (
     <header className={`no-print safe-top ${sticky ? 'sticky top-0' : ''} z-20 shrink-0 border-b border-gray-200 bg-white/95 backdrop-blur`}>
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-3 sm:gap-3 sm:px-4">
+      <div className="flex h-13 items-center gap-2 px-3">
         <button onClick={() => navigate('/')} className="flex items-center gap-2 whitespace-nowrap font-bold text-brand-700">
           <span className="inline-block size-3.5 rounded-full bg-brand-500" />
           <span className="sm:hidden">食事レポート</span>
           <span className="hidden sm:inline">食事・健康管理レポート</span>
         </button>
-        <nav className="ml-auto flex sm:gap-1">
-          {NAV.map((n) => (
-            <button
-              key={n.path}
-              aria-current={active(n.path) ? 'page' : undefined}
-              onClick={() => navigate(n.path)}
-              className={`whitespace-nowrap rounded-lg px-1.5 py-1.5 text-sm sm:px-3 ${
-                active(n.path) ? 'bg-brand-50 font-bold text-brand-700' : 'text-gray-600 hover:bg-gray-100'
-              }`}
-            >
-              {n.label}
-            </button>
-          ))}
-        </nav>
+        <div className="ml-auto">
+          <NavMenu path={path} />
+        </div>
       </div>
     </header>
   );

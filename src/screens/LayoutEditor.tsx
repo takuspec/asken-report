@@ -1,3 +1,4 @@
+import { NavMenu } from '../components/Layout';
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { PART_LABELS, PART_ORDER, type MealOptions, type Orientation, type PartBox, type PartId } from '../layout/types';
 import { navigate } from '../lib/router';
@@ -182,6 +183,7 @@ export function LayoutEditor({ query }: { query: URLSearchParams }) {
             <button className="rounded-lg bg-brand-500 px-3 py-1.5 text-sm font-bold text-white" onClick={() => setDialog('export')}>
               レイアウトをコピー
             </button>
+            <NavMenu path="/layout" />
           </div>
         </div>
       </header>

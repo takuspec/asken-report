@@ -117,7 +117,7 @@ export function PhotoList() {
               </button>
             ))}
           </div>
-          <div className="mx-auto flex items-center">
+          <div className="order-4 flex w-full items-center justify-center sm:order-none sm:mx-auto sm:w-auto">
             <button
               aria-label="前の月"
               disabled={at <= 0}
@@ -154,7 +154,10 @@ export function PhotoList() {
               </button>
             ))}
           </div>
-          <NavMenu path="/photos" />
+          {/* iPhone でも1段目の右端に置く */}
+          <div className="order-3 ml-auto sm:order-none sm:ml-0">
+            <NavMenu path="/photos" />
+          </div>
         </div>
       </header>
 

@@ -274,7 +274,7 @@ export function EditScreen({ id }: { id: string }) {
 
   return (
     <div className="grid grid-cols-1 gap-4 pb-24">
-      <div className="z-10 sm:sticky sm:top-14 -mx-4 flex flex-wrap items-center gap-2 border-b border-gray-200 bg-gray-100/95 px-4 py-2 backdrop-blur">
+      <div className="z-10 sm:sticky sm:top-13 -mx-4 flex flex-wrap items-center gap-2 border-b border-gray-200 bg-gray-100/95 px-4 py-2 backdrop-blur">
         <Button onClick={back}>‹ 戻る</Button>
         <h1 className="mr-auto font-bold">内容の確認・修正</h1>
         {latest && <Button onClick={revert}>AIの読み取りに戻す</Button>}
