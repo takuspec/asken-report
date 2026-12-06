@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { judgeNutrient, nutrientBar, rangeLabel } from '../src/lib/nutrition';
+import { judgeNutrient, nutrientBar, pfcBalance, rangeLabel } from '../src/lib/nutrition';
 import type { Nutrient } from '../src/types/report';
 
 const n = (p: Partial<Nutrient>): Nutrient => ({
@@ -32,5 +32,19 @@ describe('栄養素のバー', () => {
     expect(rangeLabel(n({ amount: 3525, rangeMin: 3000, limitType: 'lower' }))).toBe('3,000mg以上');
     expect(nutrientBar(n({ amount: 5 }))).toEqual({ fill: null, marks: [], over: false });
     expect(nutrientBar(n({ rangeMin: 10 })).fill).toBeNull();
+  });
+});
+
+describe('PFCバランス', () => {
+  it('炭水化物が無ければ糖質＋食物繊維で計算する', () => {
+    const list = [
+      n({ key: 'protein', name: 'たんぱく質', amount: 94.6, unit: 'g' }),
+      n({ key: 'fat', name: '脂質', amount: 41.4, unit: 'g' }),
+      n({ key: 'sugar', name: '糖質', amount: 109.6, unit: 'g' }),
+      n({ key: 'fiber', name: '食物繊維', amount: 23.6, unit: 'g' }),
+    ];
+    const b = pfcBalance(list);
+    expect(b.totalKcal).toBeCloseTo(94.6 * 4 + 41.4 * 9 + 133.2 * 4);
+    expect(pfcBalance(list.slice(0, 3)).p).toBeNull();
   });
 });

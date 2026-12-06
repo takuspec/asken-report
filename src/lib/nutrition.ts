@@ -53,7 +53,10 @@ export function pfcBalance(nutrients: Nutrient[]): PfcBalance {
   const g = (key: string, name: string) => (nutrients.find((n) => n.key === key) ?? nutrients.find((n) => n.name.trim() === name))?.amount ?? null;
   const p = g('protein', 'たんぱく質');
   const f = g('fat', '脂質');
-  const c = g('carbohydrate', '炭水化物');
+  // 炭水化物が無い日（あすけんの web 版など）は、糖質＋食物繊維を炭水化物とみなす
+  const sugar = g('sugar', '糖質');
+  const fiber = g('fiber', '食物繊維');
+  const c = g('carbohydrate', '炭水化物') ?? (sugar != null && fiber != null ? sugar + fiber : null);
   if (p == null || f == null || c == null) return { p: null, f: null, c: null, totalKcal: null };
   const pk = p * 4;
   const fk = f * 9;

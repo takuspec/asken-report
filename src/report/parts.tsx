@@ -83,6 +83,8 @@ export function MealPart({
   onRemovePhoto?: (index: number) => void;
 }) {
   const hasPhoto = meal.photos.length > 0;
+  /** 食品も写真もカロリーも無い食事は「食べていない」とみなす */
+  const skipped = meal.items.length === 0 && !hasPhoto && !meal.totalKcal;
   // 間食は縦の写真が多いので、2枚まで並べて見せる
   const shown = meal.photos.slice(0, meal.type === 'snack' ? 2 : 1);
   const rest = meal.photos.length - shown.length;
@@ -111,7 +113,7 @@ export function MealPart({
         <span className="pt-meal-type">{MEAL_LABELS[meal.type]}</span>
         <span className="pt-meal-time">{meal.time ?? ''}</span>
         <span className="pt-meal-kcal">
-          <b>{fmt(meal.totalKcal)}</b> kcal
+          <b>{skipped ? 0 : fmt(meal.totalKcal)}</b> kcal
         </span>
       </header>
       <div className="pt-meal-body">
@@ -153,7 +155,7 @@ export function MealPart({
           </div>
         )}
         <ul className="pt-foods">
-          {meal.items.length === 0 && <li className="pt-empty">記録なし</li>}
+          {meal.items.length === 0 && <li className="pt-empty">{skipped ? '食べていない' : '食品の記録なし'}</li>}
           {meal.items.map((f) => (
             <li key={f.id}>
               <span className="pt-food-name">
