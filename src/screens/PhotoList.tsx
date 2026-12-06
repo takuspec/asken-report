@@ -13,7 +13,7 @@ import { MEAL_LABELS, MEAL_ORDER, type MealType } from '../types/report';
 const KEY = 'asken-report:photo-list';
 const VIEW_KEY = 'asken-report:photo-list-view';
 type Filter = 'all' | MealType;
-type View = 'photo' | 'time';
+type View = 'photo' | 'time' | 'kcal';
 
 /**
  * 1か月分の食事を、朝食・昼食・夕食・間食ごとに見る。
@@ -26,7 +26,10 @@ export function PhotoList() {
   const months = useMemo(() => [...new Set(reports.map((r) => r.date.slice(0, 7)))].sort(), [reports]);
   const [month, setMonth] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>(() => (localStorage.getItem(KEY) as Filter | null) ?? 'all');
-  const [view, setView] = useState<View>(() => (localStorage.getItem(VIEW_KEY) === 'time' ? 'time' : 'photo'));
+  const [view, setView] = useState<View>(() => {
+    const v = localStorage.getItem(VIEW_KEY);
+    return v === 'time' || v === 'kcal' ? v : 'photo';
+  });
   const { dayBoundaryHour } = useSettings();
   const current = month && months.includes(month) ? month : (months[months.length - 1] ?? null);
   const at = current ? months.indexOf(current) : -1;
@@ -54,10 +57,27 @@ export function PhotoList() {
     const [y, m] = current.split('-').map(Number);
     const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
     const days = Array.from({ length: last }, (_, i) => `${current}-${String(i + 1).padStart(2, '0')}`);
-    const byDate = new Map(reports.filter((r) => r.date.startsWith(current)).map((r) => [r.date, mealTimeValues(r, dayBoundaryHour)]));
-    return { days, series: MEAL_ORDER.map((type) => ({ type, values: days.map((d) => byDate.get(d)?.[type] ?? null) })) };
+    const inMonth = new Map(reports.filter((r) => r.date.startsWith(current)).map((r) => [r.date, r]));
+    const byDate = new Map([...inMonth].map(([d, r]) => [d, mealTimeValues(r, dayBoundaryHour)]));
+    // 食事ごとのカロリー。食べていない食事は 0、記録の無い日は空ける
+    const kcalOf = (d: string, type: MealType): number | null => {
+      const r = inMonth.get(d);
+      const meal = r?.meals.find((m) => m.type === type);
+      if (!r) return null;
+      if (!meal || isSkippedMeal(meal)) return 0;
+      if (meal.totalKcal != null) return meal.totalKcal;
+      const known = meal.items.filter((f) => f.kcal != null);
+      return known.length ? known.reduce((a, f) => a + (f.kcal ?? 0), 0) : null;
+    };
+    return {
+      days,
+      series: MEAL_ORDER.map((type) => ({ type, values: days.map((d) => byDate.get(d)?.[type] ?? null) })),
+      kcal: MEAL_ORDER.map((type) => ({ type, values: days.map((d) => kcalOf(d, type)) })),
+    };
   }, [reports, current, dayBoundaryHour]);
-  const timeSeries = times ? (filter === 'all' ? times.series : times.series.filter((s) => s.type === filter)) : [];
+  const baseSeries = times ? (view === 'kcal' ? times.kcal : times.series) : [];
+  const timeSeries = filter === 'all' ? baseSeries : baseSeries.filter((s) => s.type === filter);
+  const fmtVal = (v: number) => (view === 'kcal' ? `${Math.round(v).toLocaleString('ja-JP')}kcal` : clockLabel(v));
   const timeCount = timeSeries.reduce((n, s) => n + s.values.filter((v) => v != null).length, 0);
   const [activeDay, setActiveDay] = useState<number | null>(null);
   const chartBox = useRef<HTMLDivElement>(null);
@@ -81,19 +101,19 @@ export function PhotoList() {
   };
 
   return (
-    <div className={`bg-gray-100 ${view === 'time' ? 'flex h-dvh flex-col' : 'min-h-dvh'}`}>
+    <div className={`bg-gray-100 ${view !== 'photo' ? 'flex h-dvh flex-col' : 'min-h-dvh'}`}>
       <header className="safe-top sticky top-0 z-20 shrink-0 border-b border-gray-200 bg-white">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2">
-          <h1 className="text-lg font-bold">{view === 'photo' ? '食事写真' : '食事の時刻'}</h1>
+          <h1 className="text-lg font-bold">{{ photo: '食事写真', time: '食事の時刻', kcal: '食事のカロリー' }[view]}</h1>
           <div className="flex rounded-lg border border-gray-300 p-0.5" role="group" aria-label="見かた">
-            {(['photo', 'time'] as View[]).map((v) => (
+            {(['photo', 'time', 'kcal'] as View[]).map((v) => (
               <button
                 key={v}
                 aria-pressed={view === v}
                 onClick={() => switchView(v)}
                 className={`whitespace-nowrap rounded-md px-2.5 py-1 text-sm ${view === v ? 'bg-brand-500 font-bold text-white' : 'text-gray-600'}`}
               >
-                {v === 'photo' ? '写真' : '時刻'}
+                {{ photo: '写真', time: '時刻', kcal: 'カロリー' }[v]}
               </button>
             ))}
           </div>
@@ -138,8 +158,10 @@ export function PhotoList() {
         </div>
       </header>
 
-      {view === 'time' ? (
-        timeCount === 0 ? (
+      {view !== 'photo' ? (
+        timeCount === 0 && view === 'kcal' ? (
+          <p className="p-8 text-center text-gray-500">この月の食事の記録はまだありません。</p>
+        ) : timeCount === 0 ? (
           <div className="grid justify-items-center gap-3 p-8 text-center">
             <p className="text-gray-500">この月は食事の時刻が入っていません。</p>
             {current && (
@@ -153,24 +175,30 @@ export function PhotoList() {
             {/* 食事ごとの、いちばん早い・遅い時刻と、その幅 */}
             <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
               {timeSeries.map((s) => {
-                const sp = spreadOf(s.values.filter((v): v is number => v != null));
+                const vals = s.values.filter((v): v is number => v != null);
+                const sp = spreadOf(vals);
                 return (
                   <li key={s.type} className="flex items-center gap-1.5">
                     <i className="inline-block size-2.5 rounded-full" style={{ background: MEAL_COLORS[s.type] }} />
                     <b>{MEAL_LABELS[s.type]}</b>
-                    {sp ? (
+                    {!sp ? (
+                      <span className="text-gray-400">記録なし</span>
+                    ) : view === 'kcal' ? (
+                      <span className="text-gray-600">
+                        平均 {Math.round(vals.reduce((a, v) => a + v, 0) / vals.length).toLocaleString('ja-JP')}kcal
+                        <span className="ml-1">（{Math.round(sp.min).toLocaleString('ja-JP')}〜{Math.round(sp.max).toLocaleString('ja-JP')}）</span>
+                      </span>
+                    ) : (
                       <span className="text-gray-600">
                         {clockLabel(sp.min)}〜{clockLabel(sp.max)}
                         <span className="ml-1 font-bold text-gray-800">（幅 {Math.round(sp.span * 10) / 10}時間）</span>
                       </span>
-                    ) : (
-                      <span className="text-gray-400">記録なし</span>
                     )}
                   </li>
                 );
               })}
             </ul>
-            <div className="flex justify-end">
+            <div className={`flex justify-end ${view === 'kcal' ? 'hidden' : ''}`}>
               <button onClick={() => navigate(`/mealtimes?month=${current}`)} className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700">
                 時刻をまとめて入力
               </button>
@@ -178,12 +206,12 @@ export function PhotoList() {
             <p className="min-h-5 text-sm text-gray-700">
               {activeDay != null && times
                 ? `${Number(times.days[activeDay].slice(5, 7))}/${Number(times.days[activeDay].slice(8))}（${weekdayJa(times.days[activeDay])}）　` +
-                  timeSeries.map((s) => `${MEAL_LABELS[s.type]} ${s.values[activeDay] != null ? clockLabel(s.values[activeDay]!) : '—'}`).join('　')
-                : 'グラフを押すと、その日の時刻が出ます。'}
+                  timeSeries.map((s) => `${MEAL_LABELS[s.type]} ${s.values[activeDay] != null ? fmtVal(s.values[activeDay]!) : '—'}`).join('　')
+                : `グラフを押すと、その日の${view === 'kcal' ? 'カロリー' : '時刻'}が出ます。`}
             </p>
             <div ref={chartBox} className="min-h-[220px] flex-1 rounded-2xl border border-gray-200 bg-white p-2">
               {size.w > 0 && times && (
-                <MealTimeChart days={times.days} series={timeSeries} width={size.w - 16} height={Math.max(200, size.h - 16)} active={activeDay} onActive={setActiveDay} />
+                <MealTimeChart mode={view === 'kcal' ? 'kcal' : 'time'} dayStart={dayBoundaryHour === 0 ? 4 : dayBoundaryHour} days={times.days} series={timeSeries} width={size.w - 16} height={Math.max(200, size.h - 16)} active={activeDay} onActive={setActiveDay} />
               )}
             </div>
           </div>
