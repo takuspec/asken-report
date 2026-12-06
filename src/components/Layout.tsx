@@ -9,32 +9,40 @@ const NAV = [
   { path: '/settings', label: '設定' },
 ];
 
-export function Layout({ path, children }: { path: string; children: ReactNode }) {
+/** 上のメニュー。どの画面からでも、ほかの項目へそのまま移れる */
+export function AppHeader({ path, sticky = true }: { path: string; sticky?: boolean }) {
   const active = (p: string) => (p === '/' ? path === '/' : path.startsWith(p));
   return (
+    <header className={`no-print safe-top ${sticky ? 'sticky top-0' : ''} z-20 shrink-0 border-b border-gray-200 bg-white/95 backdrop-blur`}>
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-3 sm:gap-3 sm:px-4">
+        <button onClick={() => navigate('/')} className="flex items-center gap-2 whitespace-nowrap font-bold text-brand-700">
+          <span className="inline-block size-3.5 rounded-full bg-brand-500" />
+          <span className="sm:hidden">食事レポート</span>
+          <span className="hidden sm:inline">食事・健康管理レポート</span>
+        </button>
+        <nav className="ml-auto flex sm:gap-1">
+          {NAV.map((n) => (
+            <button
+              key={n.path}
+              aria-current={active(n.path) ? 'page' : undefined}
+              onClick={() => navigate(n.path)}
+              className={`whitespace-nowrap rounded-lg px-1.5 py-1.5 text-sm sm:px-3 ${
+                active(n.path) ? 'bg-brand-50 font-bold text-brand-700' : 'text-gray-600 hover:bg-gray-100'
+              }`}
+            >
+              {n.label}
+            </button>
+          ))}
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+export function Layout({ path, children }: { path: string; children: ReactNode }) {
+  return (
     <div className="min-h-dvh print:min-h-0">
-      <header className="no-print safe-top sticky top-0 z-20 border-b border-gray-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-3 sm:gap-3 sm:px-4">
-          <button onClick={() => navigate('/')} className="flex items-center gap-2 whitespace-nowrap font-bold text-brand-700">
-            <span className="inline-block size-3.5 rounded-full bg-brand-500" />
-            <span className="sm:hidden">食事レポート</span>
-            <span className="hidden sm:inline">食事・健康管理レポート</span>
-          </button>
-          <nav className="ml-auto flex sm:gap-1">
-            {NAV.map((n) => (
-              <button
-                key={n.path}
-                onClick={() => navigate(n.path)}
-                className={`whitespace-nowrap rounded-lg px-1.5 py-1.5 text-sm sm:px-3 ${
-                  active(n.path) ? 'bg-brand-50 font-bold text-brand-700' : 'text-gray-600 hover:bg-gray-100'
-                }`}
-              >
-                {n.label}
-              </button>
-            ))}
-          </nav>
-        </div>
-      </header>
+      <AppHeader path={path} />
       <main className="safe-bottom mx-auto max-w-6xl px-4 py-5 print:m-0 print:max-w-none print:p-0">{children}</main>
     </div>
   );

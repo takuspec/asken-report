@@ -1,3 +1,4 @@
+import { AppHeader } from '../components/Layout';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { formatValue, slotLabel, TrendChart } from '../components/TrendChart';
 import { formatJaDate } from '../lib/date';
@@ -82,11 +83,9 @@ export function Trends() {
 
   return (
     <div className="flex h-dvh flex-col bg-gray-100">
-      <header className="safe-top shrink-0 border-b border-gray-200 bg-white">
+      <AppHeader path="/trends" sticky={false} />
+      <header className="shrink-0 border-b border-gray-200 bg-white">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2">
-          <button onClick={() => navigate('/')} className="rounded-lg px-2 py-1.5 text-sm text-gray-600 hover:bg-gray-100">
-            ‹<span className="hidden sm:inline"> ホーム</span>
-          </button>
           <h1 className="mr-auto text-lg font-bold">推移</h1>
           <div className="order-last flex w-full rounded-lg border border-gray-300 p-0.5 sm:order-none sm:w-auto" role="group" aria-label="期間">
             {PERIODS.map((p) => (

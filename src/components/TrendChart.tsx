@@ -2,6 +2,8 @@ import type { KeyboardEvent, PointerEvent } from 'react';
 import { niceScale, type Slot, type TrendItem } from '../lib/trends';
 
 const GREEN = '#2f9e5a';
+const BLUE = '#3478d4';
+const RED = '#d64545';
 const REF = '#8a948e';
 const GRID = '#e8ecea';
 const MUTED = '#5f6b64';
@@ -63,6 +65,10 @@ export function TrendChart({
     return `M${x0} ${y0 + bh}V${y0 + r}Q${x0} ${y0} ${x0 + r} ${y0}H${x0 + barW - r}Q${x0 + barW} ${y0} ${x0 + barW} ${y0 + r}V${y0 + bh}Z`;
   };
   const dots = band >= 12 ? known : known.slice(-1);
+  // 栄養素は適正範囲と比べて色を変える（下回れば青、範囲内は緑、上回れば赤）。カロリーなどは緑のまま
+  const range = item.group === '栄養素' ? item.range : undefined;
+  const colorOf = (v: number) =>
+    range && range.min != null && v < range.min ? BLUE : range && range.max != null && v > range.max ? RED : GREEN;
   const on = active == null ? null : known.find((k) => k.i === active);
 
   const at = (e: PointerEvent<SVGSVGElement>) => {
@@ -117,7 +123,7 @@ export function TrendChart({
       {active != null && <line x1={x(active)} x2={x(active)} y1={top} y2={top + h} stroke="#b9c1bc" />}
 
       {item.kind === 'bar' ? (
-        known.map((p) => <path key={p.i} d={bar(p)} fill={GREEN} opacity={active != null && active !== p.i ? 0.45 : 1} />)
+        known.map((p) => <path key={p.i} d={bar(p)} fill={colorOf(p.v)} opacity={active != null && active !== p.i ? 0.45 : 1} />)
       ) : (
         <>
           <path d={path(known)} fill="none" stroke={GREEN} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
