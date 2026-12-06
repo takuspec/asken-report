@@ -1,3 +1,4 @@
+import { isSkippedMeal } from '../lib/meal';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { MEAL_COLORS, MealTimeChart } from '../components/MealTimeChart';
 import { clockLabel, mealTimeValues, spreadOf } from '../lib/mealTimes';
@@ -31,15 +32,18 @@ export function PhotoList() {
 
   const sections = useMemo(() => {
     const inMonth = reports.filter((r) => r.date.startsWith(current ?? '-'));
-    return MEAL_ORDER.map((type) => ({
-      type,
-      photos: inMonth.flatMap((r) =>
-        (r.meals.find((m) => m.type === type)?.photos ?? []).map((src, i) => ({ src, key: `${r.id}:${i}:${src}`, reportId: r.id, date: r.date })),
-      ),
-    }));
+    // 写真と、食べていない日（記録はあるが食品も写真も無い）を日付順に並べる。記録の無い日は出さない
+    return MEAL_ORDER.map((type) => {
+      const tiles = inMonth.flatMap((r): { src: string | null; key: string; reportId: string; date: string }[] => {
+        const meal = r.meals.find((m) => m.type === type);
+        if (!meal || isSkippedMeal(meal)) return [{ src: null, key: `${r.id}:skip`, reportId: r.id, date: r.date }];
+        return meal.photos.map((src, i) => ({ src, key: `${r.id}:${i}:${src}`, reportId: r.id, date: r.date }));
+      });
+      return { type, tiles, photoCount: tiles.filter((t) => t.src).length, skipCount: tiles.filter((t) => !t.src).length };
+    });
   }, [reports, current]);
   const shown = filter === 'all' ? sections : sections.filter((s) => s.type === filter);
-  const total = sections.reduce((n, s) => n + s.photos.length, 0);
+  const total = sections.reduce((n, s) => n + s.tiles.length, 0);
 
   // 時刻のグラフ：その月の毎日を横に並べる
   const times = useMemo(() => {
@@ -191,20 +195,29 @@ export function PhotoList() {
             <section key={s.type}>
               <h2 className="mb-2 flex items-baseline gap-2 font-bold text-brand-700">
                 {MEAL_LABELS[s.type]}
-                <span className="text-sm font-normal text-gray-500">{s.photos.length}枚</span>
+                <span className="text-sm font-normal text-gray-500">
+                  {s.photoCount}枚{s.skipCount > 0 && `・食べていない日 ${s.skipCount}日`}
+                </span>
               </h2>
-              {s.photos.length === 0 ? (
+              {s.tiles.length === 0 ? (
                 <p className="text-sm text-gray-400">写真なし</p>
               ) : (
                 <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-2 sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]">
-                  {s.photos.map((p) => (
+                  {s.tiles.map((p) => (
                     <li key={p.key}>
                       <button
                         onClick={() => navigate(`/report/${encodeURIComponent(p.reportId)}`)}
                         className="relative block w-full overflow-hidden rounded-xl bg-gray-200"
                         aria-label={`${Number(p.date.slice(5, 7))}月${Number(p.date.slice(8))}日の${MEAL_LABELS[s.type]}を開く`}
                       >
-                        <Photo src={p.src} className="aspect-[4/3] w-full object-cover" />
+                        {p.src ? (
+                          <Photo src={p.src} className="aspect-[4/3] w-full object-cover" />
+                        ) : (
+                          // 写真と同じ大きさで「食べていない」と分かるようにする
+                          <span className="grid aspect-[4/3] w-full place-items-center border-2 border-dashed border-gray-300 bg-gray-50 text-base font-bold text-gray-400">
+                            食べていない
+                          </span>
+                        )}
                         <span className="absolute left-1.5 top-1.5 rounded-md bg-black/60 px-1.5 py-0.5 text-xs font-bold text-white">
                           {Number(p.date.slice(5, 7))}/{Number(p.date.slice(8))}（{weekdayJa(p.date)}）
                         </span>
